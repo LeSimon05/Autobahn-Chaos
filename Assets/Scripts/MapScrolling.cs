@@ -21,15 +21,10 @@ public class MapScrolling : MonoBehaviour
 
     void Update()
     {
-        foreach (GameObject mapPart in mapParts)
-        {
-            Transform transform = mapPart.GetComponent<Transform>();
-            transform.Translate(Vector3.down * speed * Time.deltaTime);
-
-            if (transform.position.y < -32)
-            {
-                transform.position = new Vector3(transform.position.x, 32, transform.position.z);
-            }
-        }
+        Transform transform = GetComponent<Transform>();
+        transform.Translate(Vector2.down * speed * Time.deltaTime);
+        
+        if (transform.position.y < -32)
+            transform.position = new Vector2(transform.position.x, transform.position.y + 32);
     }
 }
