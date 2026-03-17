@@ -3,17 +3,18 @@ using UnityEngine;
 public class PlayerController : MonoBehaviour
 {
     [SerializeField]
+    private GlobalSettings global;
+
+    [SerializeField]
     private int lane;
 
     private Transform transform;
     private Vector2 position;
-    private Rigidbody2D rb;
 
     void Start()
     {
         transform = GetComponent<Transform>();
         position = transform.position;
-        rb = GetComponent<Rigidbody2D>();
     }
 
     void Update()
@@ -27,7 +28,7 @@ public class PlayerController : MonoBehaviour
     void move(int direction) {
         if (lane + direction >= -1 && lane + direction <= 2) {
             lane += direction;
-            transform.position = new Vector2(lane * 3.25f, transform.position.y);
+            position = new Vector2(lane * global.GetLaneWidth(), position.y);
         }
     }
 }

@@ -358,6 +358,7 @@ GameObject:
   - component: {fileID: 577755446}
   - component: {fileID: 577755445}
   - component: {fileID: 577755447}
+  - component: {fileID: 577755448}
   m_Layer: 0
   m_Name: Main Car 1_0
   m_TagString: Untagged
@@ -410,9 +411,9 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 1
+  m_SortingLayerID: -1799432151
+  m_SortingLayer: 2
+  m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: 2374870753647953211, guid: 03161d6efa2bab44a9c130f41e19a67b, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -451,7 +452,35 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9ca1cbd839190436c82b97f7ad8f6b3f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
+  global: {fileID: 11400000, guid: 10626bbcb953f4676bfe426c153d0d87, type: 2}
   lane: 0
+--- !u!50 &577755448
+Rigidbody2D:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 577755444}
+  m_BodyType: 0
+  m_Simulated: 0
+  m_UseFullKinematicContacts: 0
+  m_UseAutoMass: 0
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_GravityScale: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_Interpolate: 0
+  m_SleepingMode: 1
+  m_CollisionDetection: 0
+  m_Constraints: 0
 --- !u!1 &619394800
 GameObject:
   m_ObjectHideFlags: 0
@@ -489,7 +518,7 @@ MonoBehaviour:
   m_Intensity: 1
   m_LightVolumeIntensity: 1
   m_LightVolumeEnabled: 0
-  m_ApplyToSortingLayers: 00000000
+  m_ApplyToSortingLayers: 000000008f5ea2e929d8be94
   m_LightCookieSprite: {fileID: 0}
   m_DeprecatedPointLightCookieSprite: {fileID: 0}
   m_LightOrder: 0
@@ -565,10 +594,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 94da8fd1fa605fc4c9390af458904e43, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NewMonoBehaviourScript
+  global: {fileID: 11400000, guid: 10626bbcb953f4676bfe426c153d0d87, type: 2}
   top: {fileID: 1419696260}
   mid: {fileID: 340780225}
   bottom: {fileID: 1960565284}
-  speed: 5
 --- !u!4 &1168536625
 Transform:
   m_ObjectHideFlags: 0
