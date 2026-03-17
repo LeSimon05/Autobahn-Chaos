@@ -7,6 +7,7 @@ TagManager:
   - Tier 1 Obstacle
   - Tier 2 Obstacle
   - Tier 3 Obstacle
+  - Fuel Can
   layers:
   - Default
   - TransparentFX

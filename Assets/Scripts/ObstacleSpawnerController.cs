@@ -9,14 +9,19 @@ public class ObstacleSpawnerController : MonoBehaviour
 
     [SerializeField]
     private List<GameObject> obstacles;
+    [SerializeField]
+    private GameObject fuelCanPrefab;
 
     [SerializeField]
     private float spawnTime = 1.0f;
     private int currentObstacleLane;
+    private int wavesSinceLastFuelCan;
+    private int waveForFuelCan;
 
 
     void Start()
     {
+        waveForFuelCan = Random.Range(3, 12);
         StartCoroutine(ObstacleWave());
     }
 
@@ -40,13 +45,25 @@ public class ObstacleSpawnerController : MonoBehaviour
         obstacle.transform.position = new Vector2(lane * global.GetLaneWidth(), cameraBounds.y);
     }
 
+    void spawnFuelCan() 
+    {
+        wavesSinceLastFuelCan = 0;
+        waveForFuelCan = Random.Range(3, 12);
+        SpawnObstacle(fuelCanPrefab);
+    }
+
     private IEnumerator ObstacleWave()
     {
         while(true)
         {
             yield return new WaitForSeconds(spawnTime);
+
+            wavesSinceLastFuelCan++;
             SpawnObstacle(SelectRandomObstacle());
-            SpawnObstacle(SelectRandomObstacle());
+            if (wavesSinceLastFuelCan == waveForFuelCan)
+                spawnFuelCan();
+            else
+                SpawnObstacle(SelectRandomObstacle());
         }
     }
 }

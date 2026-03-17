@@ -153,6 +153,7 @@ MonoBehaviour:
   - {fileID: 7218703509845708157, guid: 35147eea0a4a843918d09932a3d730ee, type: 3}
   - {fileID: 7624337021687633099, guid: 62e72ba296a604854a434fb413323849, type: 3}
   - {fileID: 8840429683664595354, guid: 94ae948988ce64c81972261a7dd30a01, type: 3}
+  fuelCanPrefab: {fileID: 240652600012648177, guid: f4572f4aad9884c8091fdfac84b38d5a, type: 3}
   spawnTime: 1
 --- !u!4 &19300910
 Transform:

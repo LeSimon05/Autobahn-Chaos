@@ -9,7 +9,9 @@ public class PlayerController : MonoBehaviour
     private int lane;
 
     private int health = 100;
-    
+    private int fuel = 100;
+    private float time;
+
     private Transform transform;
 
     void Start()
@@ -23,6 +25,14 @@ public class PlayerController : MonoBehaviour
             move(-1);
         else if (Input.GetKeyDown(KeyCode.RightArrow))
             move(1);
+
+        time += Time.deltaTime;
+        if (time > 0.25f)
+        {
+            time = 0;
+            fuel -= 1;
+            print("Fuel: " + fuel);
+        }
     }
 
     void move(int direction) {
@@ -44,6 +54,10 @@ public class PlayerController : MonoBehaviour
                 break;
             case "Tier 3 Obstacle":
                 health-=10;
+                break;
+            case "Fuel Can":
+                fuel = 100;
+                Destroy(collision.gameObject);
                 break;
         }
 
