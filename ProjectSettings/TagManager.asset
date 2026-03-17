@@ -4,7 +4,9 @@
 TagManager:
   serializedVersion: 3
   tags:
-  - Obstacle
+  - Tier 1 Obstacle
+  - Tier 2 Obstacle
+  - Tier 3 Obstacle
   layers:
   - Default
   - TransparentFX

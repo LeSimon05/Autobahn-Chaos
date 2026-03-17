@@ -8,6 +8,8 @@ public class PlayerController : MonoBehaviour
     [SerializeField]
     private int lane;
 
+    private int health = 100;
+    
     private Transform transform;
 
     void Start()
@@ -28,5 +30,23 @@ public class PlayerController : MonoBehaviour
             lane += direction;
             transform.position = new Vector2(lane * global.GetLaneWidth(), transform.position.y);
         }
+    }
+
+    void OnTriggerEnter2D(Collider2D collision)
+    {
+        switch (collision.gameObject.tag)
+        {
+            case "Tier 1 Obstacle":
+                health-=50;
+                break;
+            case "Tier 2 Obstacle":
+                health-=20;
+                break;
+            case "Tier 3 Obstacle":
+                health-=10;
+                break;
+        }
+
+        print("Health: " + health);
     }
 }
