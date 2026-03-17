@@ -22,6 +22,9 @@ public class MapScrolling : MonoBehaviour
 
     void Update()
     {
+        if (!global.IsRunning())
+            return;
+
         Transform transform = GetComponent<Transform>();
         transform.Translate(Vector2.down * global.GetSpeed() * Time.deltaTime);
         

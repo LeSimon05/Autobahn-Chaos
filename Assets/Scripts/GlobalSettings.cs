@@ -8,6 +8,8 @@ public class GlobalSettings : ScriptableObject
 
     private float laneWidth = 3.25f;
 
+    private bool running = true;
+
     public float GetSpeed()
     {
         return speed;
@@ -16,5 +18,20 @@ public class GlobalSettings : ScriptableObject
     public float GetLaneWidth()
     {
         return laneWidth;
+    }
+    public bool IsRunning()
+    {
+        return running;
+    }
+
+    public void startGame()
+    {
+        running = true;
+    }
+
+    public void endGame()
+    {
+        Debug.Log("Game Over!");
+        running = false;
     }
 }

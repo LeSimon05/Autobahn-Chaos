@@ -22,6 +22,7 @@ public class ObstacleSpawnerController : MonoBehaviour
     void Start()
     {
         waveForFuelCan = Random.Range(3, 12);
+        global.startGame();
         StartCoroutine(ObstacleWave());
     }
 
@@ -56,6 +57,9 @@ public class ObstacleSpawnerController : MonoBehaviour
     {
         while(true)
         {
+            if (!global.IsRunning())
+                break;
+
             yield return new WaitForSeconds(spawnTime);
 
             wavesSinceLastFuelCan++;

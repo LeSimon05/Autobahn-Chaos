@@ -21,6 +21,9 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
+        if (!global.IsRunning())
+            return;
+
         if(Input.GetKeyDown(KeyCode.LeftArrow))
             move(-1);
         else if (Input.GetKeyDown(KeyCode.RightArrow))
@@ -33,6 +36,9 @@ public class PlayerController : MonoBehaviour
             fuel -= 1;
             print("Fuel: " + fuel);
         }
+
+        if (fuel <= 0)
+            global.endGame();
     }
 
     void move(int direction) {
@@ -60,6 +66,9 @@ public class PlayerController : MonoBehaviour
                 Destroy(collision.gameObject);
                 break;
         }
+
+        if (health <= 0)
+            global.endGame();
 
         print("Health: " + health);
     }

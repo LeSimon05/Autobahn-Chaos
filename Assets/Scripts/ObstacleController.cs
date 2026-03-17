@@ -17,6 +17,9 @@ public class ObstacleController : MonoBehaviour
 
     void Update()
     {
+        if (!global.IsRunning())
+            return;
+
         transform.Translate(Vector2.down * speed * Time.deltaTime);
         
         Vector2 cameraBounds = Camera.main.ScreenToWorldPoint(new Vector2(Screen.width, Screen.height));
