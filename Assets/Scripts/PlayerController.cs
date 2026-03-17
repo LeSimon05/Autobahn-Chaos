@@ -9,12 +9,10 @@ public class PlayerController : MonoBehaviour
     private int lane;
 
     private Transform transform;
-    private Vector2 position;
 
     void Start()
     {
         transform = GetComponent<Transform>();
-        position = transform.position;
     }
 
     void Update()
@@ -28,7 +26,7 @@ public class PlayerController : MonoBehaviour
     void move(int direction) {
         if (lane + direction >= -1 && lane + direction <= 2) {
             lane += direction;
-            position = new Vector2(lane * global.GetLaneWidth(), position.y);
+            transform.position = new Vector2(lane * global.GetLaneWidth(), transform.position.y);
         }
     }
 }
