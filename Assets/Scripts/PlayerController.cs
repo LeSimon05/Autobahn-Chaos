@@ -5,6 +5,9 @@ public class PlayerController : MonoBehaviour
     [SerializeField]
     private GlobalSettings global;
 
+    [SerializeField] private GameObject canvas;
+    private UIController canvasUI;
+
     [SerializeField]
     private int lane;
 
@@ -17,12 +20,20 @@ public class PlayerController : MonoBehaviour
     void Start()
     {
         transform = GetComponent<Transform>();
+        canvasUI = canvas.GetComponent<UIController>();
+        canvasUI.UpdateHealth(health);
+        canvasUI.UpdateFuel(fuel);
     }
 
     void Update()
     {
         if (!global.IsRunning())
+        {
+            if(Input.GetKeyDown(KeyCode.Space))
+                global.startGame();
+
             return;
+        }
 
         if(Input.GetKeyDown(KeyCode.LeftArrow))
             move(-1);
@@ -34,6 +45,7 @@ public class PlayerController : MonoBehaviour
         {
             time = 0;
             fuel -= 1;
+            canvasUI.UpdateFuel(fuel);
             print("Fuel: " + fuel);
         }
 
@@ -67,9 +79,10 @@ public class PlayerController : MonoBehaviour
                 break;
         }
 
+        canvasUI.UpdateHealth(health);
+        print("Health: " + health);
+
         if (health <= 0)
             global.endGame();
-
-        print("Health: " + health);
     }
 }
