@@ -11,6 +11,8 @@ public class GlobalSettings : ScriptableObject
 
     private bool running = true;
 
+    private int playerYPosition = -2;
+
     public float GetSpeed()
     {
         return speed;
@@ -35,5 +37,10 @@ public class GlobalSettings : ScriptableObject
     {
         Debug.Log("Game Over!");
         running = false;
+    }
+    
+    public int GetPlayerYPosition()
+    {
+        return playerYPosition;
     }
 }

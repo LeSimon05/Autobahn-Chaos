@@ -7,6 +7,9 @@ public class ObstacleSpawnerController : MonoBehaviour
     [SerializeField]
     private GlobalSettings global;
 
+    [SerializeField] private GameObject canvas;
+    private UIController canvasUI;
+
     [SerializeField]
     private List<GameObject> obstacles;
     [SerializeField]
@@ -18,11 +21,27 @@ public class ObstacleSpawnerController : MonoBehaviour
     private int wavesSinceLastFuelCan;
     private int waveForFuelCan;
 
+    private Queue<GameObject> obstaclesPerWave;
+    private GameObject currentObstacle;
 
     void Start()
     {
+        obstaclesPerWave = new Queue<GameObject>();
+        canvasUI = canvas.GetComponent<UIController>();
         waveForFuelCan = Random.Range(3, 12);
         StartCoroutine(ObstacleWave());
+    }
+
+    private void Update()
+    {
+        if (currentObstacle != null && currentObstacle.GetComponent<Transform>().position.y < global.GetPlayerYPosition())
+        {
+            canvasUI.IncreaseScore();
+            obstaclesPerWave.Dequeue();
+            
+        }
+        if (obstaclesPerWave.Count > 0)
+            currentObstacle = obstaclesPerWave.Peek();
     }
 
     GameObject SelectRandomObstacle()
@@ -31,7 +50,7 @@ public class ObstacleSpawnerController : MonoBehaviour
         return obstacles[randomIndex];
     }
 
-    void SpawnObstacle(GameObject obstaclePrefab)
+    GameObject SpawnObstacle(GameObject obstaclePrefab)
     {
         GameObject obstacle = Instantiate(obstaclePrefab) as GameObject;
 
@@ -43,6 +62,7 @@ public class ObstacleSpawnerController : MonoBehaviour
         currentObstacleLane = lane;
 
         obstacle.transform.position = new Vector2(lane * global.GetLaneWidth(), cameraBounds.y);
+        return obstacle;
     }
 
     void spawnFuelCan() 
@@ -62,7 +82,7 @@ public class ObstacleSpawnerController : MonoBehaviour
                 continue;
 
             wavesSinceLastFuelCan++;
-            SpawnObstacle(SelectRandomObstacle());
+            obstaclesPerWave.Enqueue(SpawnObstacle(SelectRandomObstacle()));
             if (wavesSinceLastFuelCan == waveForFuelCan)
                 spawnFuelCan();
             else

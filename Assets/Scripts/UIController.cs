@@ -5,15 +5,11 @@ public class UIController : MonoBehaviour
 {
     [SerializeField] private TextMeshProUGUI healthText;
     [SerializeField] private TextMeshProUGUI fuelText;
+    [SerializeField] private TextMeshProUGUI scoreText;
 
     void Start()
     {
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-        
+        scoreText.text = "0";
     }
 
     public void UpdateHealth(int health) {
@@ -22,5 +18,10 @@ public class UIController : MonoBehaviour
 
     public void UpdateFuel(int fuel) {
         fuelText.text = "Fuel: <br>" + fuel;
+    }
+
+    public void IncreaseScore() {
+        int score = int.Parse(scoreText.text) + 1;
+        scoreText.text = score.ToString();
     }
 }

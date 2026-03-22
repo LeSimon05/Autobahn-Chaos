@@ -46,7 +46,6 @@ public class PlayerController : MonoBehaviour
             time = 0;
             fuel -= 1;
             canvasUI.UpdateFuel(fuel);
-            print("Fuel: " + fuel);
         }
 
         if (fuel <= 0)
@@ -80,7 +79,6 @@ public class PlayerController : MonoBehaviour
         }
 
         canvasUI.UpdateHealth(health);
-        print("Health: " + health);
 
         if (health <= 0)
             global.endGame();
