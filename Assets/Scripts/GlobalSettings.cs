@@ -27,13 +27,13 @@ public class GlobalSettings : ScriptableObject
         return running;
     }
 
-    public void startGame()
+    public void StartGame()
     {
         running = true;
         SceneManager.LoadScene("GameScene");
     }
 
-    public void endGame()
+    public void EndGame()
     {
         Debug.Log("Game Over!");
         running = false;

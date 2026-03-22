@@ -31,15 +31,15 @@ public class PlayerController : MonoBehaviour
         if (!global.IsRunning())
         {
             if(Input.GetKeyDown(KeyCode.Space))
-                global.startGame();
+                global.StartGame();
 
             return;
         }
 
         if(Input.GetKeyDown(KeyCode.LeftArrow))
-            move(-1);
+            Move(-1);
         else if (Input.GetKeyDown(KeyCode.RightArrow))
-            move(1);
+            Move(1);
 
         float fuelTime;
         if (drivingOnEmergencyLane)
@@ -56,10 +56,10 @@ public class PlayerController : MonoBehaviour
         }
 
         if (fuel <= 0)
-            global.endGame();
+            global.EndGame();
     }
 
-    void move(int direction) {
+    void Move(int direction) {
         if (lane + direction >= -1 && lane + direction <= 2) {
             lane += direction;
             transform.position = new Vector2(lane * global.GetLaneWidth(), transform.position.y);
@@ -92,6 +92,6 @@ public class PlayerController : MonoBehaviour
         canvasUI.UpdateHealth(health);
 
         if (health <= 0)
-            global.endGame();
+            global.EndGame();
     }
 }

@@ -65,7 +65,7 @@ public class ObstacleSpawnerController : MonoBehaviour
         return obstacle;
     }
 
-    void spawnFuelCan() 
+    void SpawnFuelCan() 
     {
         wavesSinceLastFuelCan = 0;
         waveForFuelCan = Random.Range(3, 12);
@@ -84,7 +84,7 @@ public class ObstacleSpawnerController : MonoBehaviour
             wavesSinceLastFuelCan++;
             obstaclesPerWave.Enqueue(SpawnObstacle(SelectRandomObstacle()));
             if (wavesSinceLastFuelCan == waveForFuelCan)
-                spawnFuelCan();
+                SpawnFuelCan();
             else
                 SpawnObstacle(SelectRandomObstacle());
         }
