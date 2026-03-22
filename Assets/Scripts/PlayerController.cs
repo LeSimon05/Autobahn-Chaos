@@ -11,6 +11,7 @@ public class PlayerController : MonoBehaviour
     [SerializeField]
     private int lane;
 
+    private bool drivingOnEmergencyLane = false;
     private int health = 100;
     private int fuel = 100;
     private float time;
@@ -40,8 +41,14 @@ public class PlayerController : MonoBehaviour
         else if (Input.GetKeyDown(KeyCode.RightArrow))
             move(1);
 
+        float fuelTime;
+        if (drivingOnEmergencyLane)
+            fuelTime = 0.03125f;
+        else
+            fuelTime = 0.25f;
+
         time += Time.deltaTime;
-        if (time > 0.25f)
+        if (time > fuelTime)
         {
             time = 0;
             fuel -= 1;
@@ -57,6 +64,10 @@ public class PlayerController : MonoBehaviour
             lane += direction;
             transform.position = new Vector2(lane * global.GetLaneWidth(), transform.position.y);
         }
+        if (lane == 2) 
+            drivingOnEmergencyLane = true;
+        else
+            drivingOnEmergencyLane = false;
     }
 
     void OnTriggerEnter2D(Collider2D collision)
