@@ -6,6 +6,7 @@ using static UnityEngine.GraphicsBuffer;
 
 public class UIController : MonoBehaviour
 {
+    [SerializeField] private bool debugMode = false;
     [SerializeField] private TextMeshProUGUI healthText;
     [SerializeField] private TextMeshProUGUI fuelText;
     [SerializeField] private TextMeshProUGUI scoreText;
@@ -23,6 +24,12 @@ public class UIController : MonoBehaviour
     {
         scoreText.text = "0";
         scoreUIController = scoreUI.GetComponent<ScoreUIController>();
+        if (debugMode)
+        {
+            healthText.gameObject.SetActive(true);
+            fuelText.gameObject.SetActive(true);
+            scoreText.gameObject.SetActive(true);
+        }
     }
     void Update()
     {
