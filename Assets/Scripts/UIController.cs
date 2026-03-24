@@ -11,6 +11,8 @@ public class UIController : MonoBehaviour
     [SerializeField] private TextMeshProUGUI scoreText;
     [SerializeField] private Image healthBar;
     [SerializeField] private Image fuelBar;
+    [SerializeField] private GameObject scoreUI;
+    private ScoreUIController scoreUIController;
     private float smoothTime = 0.2f;
     private float targetHealthY;
     private float targetFuelY;
@@ -20,6 +22,7 @@ public class UIController : MonoBehaviour
     void Start()
     {
         scoreText.text = "0";
+        scoreUIController = scoreUI.GetComponent<ScoreUIController>();
     }
     void Update()
     {
@@ -46,5 +49,6 @@ public class UIController : MonoBehaviour
     public void IncreaseScore() {
         int score = int.Parse(scoreText.text) + 1;
         scoreText.text = score.ToString();
+        scoreUIController.UpdateScore(score);
     }
 }
