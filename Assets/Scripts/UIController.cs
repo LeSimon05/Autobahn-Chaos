@@ -1,6 +1,8 @@
 using TMPro;
+using Unity.Burst.CompilerServices;
 using UnityEngine;
 using UnityEngine.UI;
+using static UnityEngine.GraphicsBuffer;
 
 public class UIController : MonoBehaviour
 {
@@ -9,23 +11,36 @@ public class UIController : MonoBehaviour
     [SerializeField] private TextMeshProUGUI scoreText;
     [SerializeField] private Image healthBar;
     [SerializeField] private Image fuelBar;
+    private float smoothTime = 0.2f;
+    private float targetHealthY;
+    private float targetFuelY;
+    private float healthVelocity;
+    private float fuelVelocity;
 
     void Start()
     {
         scoreText.text = "0";
     }
+    void Update()
+    {
+        setYSmoothly(healthBar.rectTransform, targetHealthY, ref healthVelocity);
+        setYSmoothly(fuelBar.rectTransform, targetFuelY, ref fuelVelocity);
+    }
+
+    void setYSmoothly(RectTransform rect, float targetY, ref float velocity) {
+        float currentY = rect.anchoredPosition.y;
+        float newY = Mathf.SmoothDamp(currentY, targetY, ref velocity, smoothTime);
+        rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, newY);
+    }
 
     public void UpdateHealth(int health) {
         healthText.text = "Health: <br>" + health;
-        RectTransform healthRect = healthBar.rectTransform;
-        healthRect.anchoredPosition = new Vector3(healthRect.anchoredPosition.x, -455f + health / 100f * 455f);
+        targetHealthY = Mathf.Lerp(-455, 0, Mathf.Clamp01(health / 100f));
     }
 
     public void UpdateFuel(int fuel) {
         fuelText.text = "Fuel: <br>" + fuel;
-        RectTransform fuelRect = fuelBar.rectTransform;
-        fuelRect.anchoredPosition = new Vector3(fuelRect.anchoredPosition.x, -455f + fuel / 100f * 455f);
-        print(-455f + fuel / 100f * 455f);
+        targetFuelY = Mathf.Lerp(-455, 0, Mathf.Clamp01(fuel / 100f));
     }
 
     public void IncreaseScore() {
