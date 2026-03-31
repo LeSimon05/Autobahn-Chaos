@@ -4,6 +4,9 @@ using UnityEngine;
 public class PlayerController : MonoBehaviour
 {
     [SerializeField]
+    private bool godMode = false;
+
+    [SerializeField]
     private GlobalSettings global;
 
     [SerializeField] private GameObject canvas;
@@ -55,14 +58,14 @@ public class PlayerController : MonoBehaviour
             fuelTime = 0.25f;
 
         time += Time.deltaTime;
-        if (time > fuelTime)
+        if (time > fuelTime && !godMode)
         {
             time = 0;
             fuel -= 1;
             canvasUI.UpdateFuel(fuel);
         }
 
-        if (fuel <= 0)
+        if (fuel <= 0 && !godMode)
             global.EndGame();
     }
 
@@ -162,6 +165,9 @@ public class PlayerController : MonoBehaviour
 
     void OnTriggerEnter2D(Collider2D collision)
     {
+        if (godMode)
+            return;
+
         switch (collision.gameObject.tag)
         {
             case "Tier 1 Obstacle":
