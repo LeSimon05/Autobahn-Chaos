@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using UnityEngine;
+using static UnityEngine.Rendering.DebugUI.Table;
 
 public class PlayerController : MonoBehaviour
 {
@@ -22,11 +23,14 @@ public class PlayerController : MonoBehaviour
 
     private Transform transform;
 
-    [SerializeField] private float laneSwitchDuration = 0.15f; // Dauer des Slide (Sekunden)
+    private Transform parent;
+    [SerializeField] private float laneSwitchDuration = 0.2f; // Dauer des Slide (Sekunden)
     [SerializeField] private float tiltAngle = 15f;         // Grad beim seitlichen Kippen
-    [SerializeField] private float wobbleFrequency = 8f;    // Hz des Wackelns
-    [SerializeField] private float wobbleDuration = 0.28f;  // Dauer des abklingenden Wackelns
+    [SerializeField] private float wobbleFrequency = 1.75f;    // Hz des Wackelns
+    [SerializeField] private float wobbleDuration = 0.75f;  // Dauer des abklingenden Wackelns
     private Coroutine laneMoveCoroutine;
+    private float currentAngle = 0f;
+    [SerializeField] private Transform pivotPoint;
 
     void Start()
     {
@@ -34,6 +38,7 @@ public class PlayerController : MonoBehaviour
         canvasUI = canvas.GetComponent<UIController>();
         canvasUI.UpdateHealth(health);
         canvasUI.UpdateFuel(fuel);
+        parent = transform.parent.gameObject.transform;
     }
 
     void Update()
@@ -89,7 +94,7 @@ public class PlayerController : MonoBehaviour
 
     private IEnumerator SlideToX(float targetX, float duration, int dir)
     {
-        Vector3 startPos = transform.position;
+        Vector3 startPos = parent.position;
         float startX = startPos.x;
         float elapsed = 0f;
 
@@ -107,7 +112,7 @@ public class PlayerController : MonoBehaviour
 
         if (duration <= 0f)
         {
-            transform.position = new Vector3(targetX, startPos.y, startPos.z);
+            parent.position = new Vector3(targetX, startPos.y, startPos.z);
             transform.rotation = Quaternion.Euler(0f, 0f, 0f);
             laneMoveCoroutine = null;
             yield break;
@@ -121,16 +126,18 @@ public class PlayerController : MonoBehaviour
             float smoothT = Mathf.SmoothStep(0f, 1f, t);
 
             float newX = Mathf.Lerp(startX, targetX, smoothT);
-            transform.position = new Vector3(newX, startPos.y, startPos.z);
+            parent.position = new Vector3(newX, startPos.y, startPos.z);
 
             float rot = Mathf.LerpAngle(startRot, targetRot, smoothT);
-            transform.rotation = Quaternion.Euler(0f, 0f, rot);
+            float delta = Mathf.DeltaAngle(0f, rot - currentAngle);
+            transform.RotateAround(pivotPoint.position, Vector3.forward, delta);
+            currentAngle = Mathf.DeltaAngle(0f, transform.eulerAngles.z);
 
             yield return null;
         }
 
         // exakte Endwerte setzen
-        transform.position = new Vector3(targetX, startPos.y, startPos.z);
+        parent.position = new Vector3(targetX, startPos.y, startPos.z);
         transform.rotation = Quaternion.Euler(0f, 0f, targetRot);
 
         // gedämpftes Wobble: oszilliert zwischen targetRot und -targetRot (gedämpfte Sinuswelle),
@@ -151,14 +158,16 @@ public class PlayerController : MonoBehaviour
 
             // Rotation ist Sinus * amplitude => oszilliert zwischen +amplitude und -amplitude
             float rot = Mathf.Sin(phase) * amplitude;
-
-            transform.rotation = Quaternion.Euler(0f, 0f, rot);
+            float delta = Mathf.DeltaAngle(0f, rot - currentAngle);
+            transform.RotateAround(pivotPoint.position, Vector3.forward, delta);
+            currentAngle = Mathf.DeltaAngle(0f, transform.eulerAngles.z);
 
             yield return null;
         }
 
         // exakte Nullrotation setzen
         transform.rotation = Quaternion.Euler(0f, 0f, 0f);
+        currentAngle = 0f;
 
         laneMoveCoroutine = null;
     }
