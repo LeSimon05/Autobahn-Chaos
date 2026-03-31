@@ -36,6 +36,11 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
+        if(Input.GetKeyDown(KeyCode.LeftArrow))
+            Move(-1);
+        else if (Input.GetKeyDown(KeyCode.RightArrow))
+            Move(1);
+
         float fuelTime;
         if (drivingOnEmergencyLane)
             fuelTime = 0.03125f;
@@ -54,10 +59,10 @@ public class PlayerController : MonoBehaviour
             global.EndGame();
     }
 
-    public void Move(int direction) {
+    void Move(int direction) {
         if (lane + direction >= -1 && lane + direction <= 2) {
             lane += direction;
-            transform.parent.transform.position = new Vector2(lane * global.GetLaneWidth(), transform.parent.transform.position.y);
+            transform.position = new Vector2(lane * global.GetLaneWidth(), transform.position.y);
         }
         if (lane == 2) 
             drivingOnEmergencyLane = true;
@@ -88,9 +93,5 @@ public class PlayerController : MonoBehaviour
 
         if (health <= 0)
             global.EndGame();
-    }
-
-    public int GetLane() {
-        return lane;
     }
 }
