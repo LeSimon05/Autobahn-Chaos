@@ -1,3 +1,4 @@
+﻿using System.Collections;
 using UnityEngine;
 
 public class PlayerController : MonoBehaviour
@@ -17,6 +18,12 @@ public class PlayerController : MonoBehaviour
     private float time;
 
     private Transform transform;
+
+    [SerializeField] private float laneSwitchDuration = 0.15f; // Dauer des Slide (Sekunden)
+    [SerializeField] private float tiltAngle = 15f;         // Grad beim seitlichen Kippen
+    [SerializeField] private float wobbleFrequency = 8f;    // Hz des Wackelns
+    [SerializeField] private float wobbleDuration = 0.28f;  // Dauer des abklingenden Wackelns
+    private Coroutine laneMoveCoroutine;
 
     void Start()
     {
@@ -62,12 +69,95 @@ public class PlayerController : MonoBehaviour
     void Move(int direction) {
         if (lane + direction >= -1 && lane + direction <= 2) {
             lane += direction;
-            transform.position = new Vector2(lane * global.GetLaneWidth(), transform.position.y);
+            float targetX = lane * global.GetLaneWidth();
+
+            // Stoppe vorherige Bewegung, falls vorhanden
+            if (laneMoveCoroutine != null)
+                StopCoroutine(laneMoveCoroutine);
+
+            laneMoveCoroutine = StartCoroutine(SlideToX(targetX, laneSwitchDuration, direction));
+
         }
         if (lane == 2) 
             drivingOnEmergencyLane = true;
         else
             drivingOnEmergencyLane = false;
+    }
+
+    private IEnumerator SlideToX(float targetX, float duration, int dir)
+    {
+        Vector3 startPos = transform.position;
+        float startX = startPos.x;
+        float elapsed = 0f;
+
+        // bestimme Richtung (falls dir == 0)
+        int directionSign = dir;
+        if (directionSign == 0)
+            directionSign = (targetX > startX) ? 1 : (targetX < startX ? -1 : 0);
+
+        // Rotation: Startwinkel (kann nicht null sein, falls z.B. durch vorherige Bewegung)
+        float startRot = transform.eulerAngles.z;
+        // normalisiere auf -180..180
+        startRot = Mathf.DeltaAngle(0f, startRot);
+
+        float targetRot = -directionSign * tiltAngle;
+
+        if (duration <= 0f)
+        {
+            transform.position = new Vector3(targetX, startPos.y, startPos.z);
+            transform.rotation = Quaternion.Euler(0f, 0f, 0f);
+            laneMoveCoroutine = null;
+            yield break;
+        }
+
+        // Slide + Rotation (ease in/out)
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float smoothT = Mathf.SmoothStep(0f, 1f, t);
+
+            float newX = Mathf.Lerp(startX, targetX, smoothT);
+            transform.position = new Vector3(newX, startPos.y, startPos.z);
+
+            float rot = Mathf.LerpAngle(startRot, targetRot, smoothT);
+            transform.rotation = Quaternion.Euler(0f, 0f, rot);
+
+            yield return null;
+        }
+
+        // exakte Endwerte setzen
+        transform.position = new Vector3(targetX, startPos.y, startPos.z);
+        transform.rotation = Quaternion.Euler(0f, 0f, targetRot);
+
+        // gedämpftes Wobble: oszilliert zwischen targetRot und -targetRot (gedämpfte Sinuswelle),
+        // endet im letzten Zyklus sauber bei 0.
+        float wobbleElapsed = 0f;
+        float initialPhase = Mathf.PI * 0.5f; // Sin startet bei 1 -> Rotation beginnt bei amplitude (=targetRot)
+        while (wobbleElapsed < wobbleDuration)
+        {
+            wobbleElapsed += Time.deltaTime;
+            float dt = Mathf.Clamp01(wobbleElapsed / wobbleDuration);
+            float damp = 1f - dt; // lineare Dämpfung von 1 -> 0
+
+            // amplitude basiert auf targetRot (inkl. Vorzeichen), dämpft gegen 0
+            float amplitude = targetRot * damp;
+
+            // Phase: startet so, dass Sinus bei 1 beginnt (targetRot), dann läuft weiter mit frequency
+            float phase = initialPhase + wobbleElapsed * wobbleFrequency * Mathf.PI * 2f;
+
+            // Rotation ist Sinus * amplitude => oszilliert zwischen +amplitude und -amplitude
+            float rot = Mathf.Sin(phase) * amplitude;
+
+            transform.rotation = Quaternion.Euler(0f, 0f, rot);
+
+            yield return null;
+        }
+
+        // exakte Nullrotation setzen
+        transform.rotation = Quaternion.Euler(0f, 0f, 0f);
+
+        laneMoveCoroutine = null;
     }
 
     void OnTriggerEnter2D(Collider2D collision)
