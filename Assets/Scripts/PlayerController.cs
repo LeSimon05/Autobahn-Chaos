@@ -29,6 +29,8 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float wobbleFrequency = 1.75f;    // Hz des Wackelns
     [SerializeField] private float wobbleDuration = 0.75f;  // Dauer des abklingenden Wackelns
     private Coroutine laneMoveCoroutine;
+    private Coroutine rotationCoroutine;
+    private Coroutine wobbleCoroutine;
     private float currentAngle = 0f;
     [SerializeField] private Transform pivotPoint;
 
@@ -82,6 +84,10 @@ public class PlayerController : MonoBehaviour
             // Stoppe vorherige Bewegung, falls vorhanden
             if (laneMoveCoroutine != null)
                 StopCoroutine(laneMoveCoroutine);
+            if (rotationCoroutine != null)
+                StopCoroutine(rotationCoroutine);
+            if (wobbleCoroutine != null)
+                StopCoroutine(wobbleCoroutine);
 
             laneMoveCoroutine = StartCoroutine(SlideToX(targetX, laneSwitchDuration, direction));
 
@@ -96,7 +102,6 @@ public class PlayerController : MonoBehaviour
     {
         Vector3 startPos = parent.position;
         float startX = startPos.x;
-        float elapsed = 0f;
 
         // bestimme Richtung (falls dir == 0)
         int directionSign = dir;
@@ -119,6 +124,31 @@ public class PlayerController : MonoBehaviour
         }
 
         // Slide + Rotation (ease in/out)
+        rotationCoroutine = StartCoroutine(SlideAndRotate(startPos, startX, targetX, duration, startRot, targetRot));
+        yield return rotationCoroutine;
+
+        // exakte Endwerte setzen (Position & Rotation)
+        parent.position = new Vector3(targetX, startPos.y, startPos.z);
+        transform.rotation = Quaternion.Euler(0f, 0f, targetRot);
+        currentAngle = Mathf.DeltaAngle(0f, transform.eulerAngles.z);
+
+        // gedämpftes Wobble: oszilliert zwischen targetRot und -targetRot (gedämpfte Sinuswelle),
+        // endet im letzten Zyklus sauber bei 0.
+        wobbleCoroutine = StartCoroutine(WobbleRotate(targetRot));
+        yield return wobbleCoroutine;
+
+        // exakte Nullrotation setzen
+        transform.rotation = Quaternion.Euler(0f, 0f, 0f);
+        currentAngle = 0f;
+
+        laneMoveCoroutine = null;
+    }
+
+    // extrahierte Slide+Rotation-Logik
+    private IEnumerator SlideAndRotate(Vector3 startPos, float startX, float targetX, float duration, float startRot, float targetRot)
+    {
+        float elapsed = 0f;
+
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
@@ -135,13 +165,11 @@ public class PlayerController : MonoBehaviour
 
             yield return null;
         }
+    }
 
-        // exakte Endwerte setzen
-        parent.position = new Vector3(targetX, startPos.y, startPos.z);
-        transform.rotation = Quaternion.Euler(0f, 0f, targetRot);
-
-        // gedämpftes Wobble: oszilliert zwischen targetRot und -targetRot (gedämpfte Sinuswelle),
-        // endet im letzten Zyklus sauber bei 0.
+    // extrahierte Wobble-Logik
+    private IEnumerator WobbleRotate(float targetRot)
+    {
         float wobbleElapsed = 0f;
         float initialPhase = Mathf.PI * 0.5f; // Sin startet bei 1 -> Rotation beginnt bei amplitude (=targetRot)
         while (wobbleElapsed < wobbleDuration)
@@ -164,12 +192,6 @@ public class PlayerController : MonoBehaviour
 
             yield return null;
         }
-
-        // exakte Nullrotation setzen
-        transform.rotation = Quaternion.Euler(0f, 0f, 0f);
-        currentAngle = 0f;
-
-        laneMoveCoroutine = null;
     }
 
     void OnTriggerEnter2D(Collider2D collision)
