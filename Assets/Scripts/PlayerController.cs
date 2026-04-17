@@ -1,9 +1,12 @@
 ﻿using System.Collections;
 using UnityEngine;
-using static UnityEngine.Rendering.DebugUI.Table;
+using UnityEngine.InputSystem;
 
 public class PlayerController : MonoBehaviour
 {
+    InputAction startAction;
+    InputAction moveAction;
+
     [SerializeField]
     private bool godMode = false;
 
@@ -36,6 +39,10 @@ public class PlayerController : MonoBehaviour
 
     void Start()
     {
+        InputActionAsset inputActions = InputSystem.actions;
+        startAction = inputActions.FindAction("Start");
+        moveAction = inputActions.FindAction("Move");
+
         transform = GetComponent<Transform>();
         canvasUI = canvas.GetComponent<UIController>();
         canvasUI.UpdateHealth(health);
@@ -47,16 +54,20 @@ public class PlayerController : MonoBehaviour
     {
         if (!global.IsRunning())
         {
-            if(Input.GetKeyDown(KeyCode.Space))
+            if(startAction.WasPressedThisFrame())
                 global.StartGame();
 
             return;
         }
 
-        if(Input.GetKeyDown(KeyCode.LeftArrow))
-            Move(-1);
-        else if (Input.GetKeyDown(KeyCode.RightArrow))
-            Move(1);
+        if (moveAction.WasPressedThisFrame())
+        {
+            Vector2 input = moveAction.ReadValue<Vector2>();
+            if (input.x < 0)
+                Move(-1);
+            else if (input.x > 0)
+                Move(1);
+        }
 
         float fuelTime;
         if (drivingOnEmergencyLane)
