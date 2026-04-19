@@ -11,7 +11,9 @@ public class UIController : MonoBehaviour
     [SerializeField] private TextMeshProUGUI fuelText;
     [SerializeField] private TextMeshProUGUI scoreText;
     [SerializeField] private Image healthBar;
+    [SerializeField] private Animator healthIconAnimator;
     [SerializeField] private Image fuelBar;
+    [SerializeField] private Animator fuelIconAnimator;
     [SerializeField] private GameObject scoreUI;
     private ScoreUIController scoreUIController;
     private float smoothTime = 0.2f;
@@ -19,6 +21,8 @@ public class UIController : MonoBehaviour
     private float targetFuelY;
     private float healthVelocity;
     private float fuelVelocity;
+    private bool fuelIconPulsing = false;
+    private bool healthIconPulsing = false;
 
     void Start()
     {
@@ -46,11 +50,33 @@ public class UIController : MonoBehaviour
     public void UpdateHealth(int health) {
         healthText.text = "Health: <br>" + health;
         targetHealthY = Mathf.Lerp(-455, 0, Mathf.Clamp01(health / 100f));
+
+        if (health <= 25 && !healthIconPulsing)
+        {
+            healthIconAnimator.SetTrigger("StartPulse");
+            healthIconPulsing = true;
+        }
+        else if (health > 25 && healthIconPulsing)
+        {
+            healthIconAnimator.SetTrigger("StopPulse");
+            healthIconPulsing = false;
+        }
     }
 
     public void UpdateFuel(int fuel) {
         fuelText.text = "Fuel: <br>" + fuel;
         targetFuelY = Mathf.Lerp(-455, 0, Mathf.Clamp01(fuel / 100f));
+
+        if (fuel <= 25 && !fuelIconPulsing)
+        {
+            fuelIconAnimator.SetTrigger("StartPulse");
+            fuelIconPulsing = true;
+        }
+        else if (fuel > 25 && fuelIconPulsing)
+        {
+            fuelIconAnimator.SetTrigger("StopPulse");
+            fuelIconPulsing = false;
+        }
     }
 
     public void IncreaseScore() {

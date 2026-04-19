@@ -1087,6 +1087,7 @@ GameObject:
   - component: {fileID: 834390874}
   - component: {fileID: 834390876}
   - component: {fileID: 834390875}
+  - component: {fileID: 834390877}
   m_Layer: 5
   m_Name: Fuel Icon
   m_TagString: Untagged
@@ -1126,7 +1127,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 0}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 0
@@ -1151,6 +1152,28 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 834390873}
   m_CullTransparentMesh: 1
+--- !u!95 &834390877
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 834390873}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 9dcb6344715eb4aeb90a5d4701123e9b, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &886361613
 GameObject:
   m_ObjectHideFlags: 0
@@ -1782,7 +1805,9 @@ MonoBehaviour:
   fuelText: {fileID: 1308888444}
   scoreText: {fileID: 1940168549}
   healthBar: {fileID: 1019735591}
+  healthIconAnimator: {fileID: 1794519083}
   fuelBar: {fileID: 1098255950}
+  fuelIconAnimator: {fileID: 834390877}
   scoreUI: {fileID: 1377179305}
 --- !u!114 &1537520108
 MonoBehaviour:
@@ -1956,6 +1981,7 @@ GameObject:
   - component: {fileID: 1794519080}
   - component: {fileID: 1794519082}
   - component: {fileID: 1794519081}
+  - component: {fileID: 1794519083}
   m_Layer: 5
   m_Name: Engine Icon
   m_TagString: Untagged
@@ -1995,7 +2021,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 0}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 0
@@ -2020,6 +2046,28 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1794519079}
   m_CullTransparentMesh: 1
+--- !u!95 &1794519083
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1794519079}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 9dcb6344715eb4aeb90a5d4701123e9b, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &1940168548
 GameObject:
   m_ObjectHideFlags: 0
