@@ -15,7 +15,7 @@ public class ObstacleController : MonoBehaviour
         transform = GetComponent<Transform>();
     }
 
-    void Update()
+    void LateUpdate()
     {
         if (!global.IsRunning())
             return;
