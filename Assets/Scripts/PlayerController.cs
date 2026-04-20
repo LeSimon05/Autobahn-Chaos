@@ -5,7 +5,9 @@ using UnityEngine.InputSystem;
 public class PlayerController : MonoBehaviour
 {
     InputAction startAction;
+    InputAction engageLaneSwitchAction;
     InputAction moveAction;
+    private bool swipeConsumed = false;
 
     [SerializeField]
     private bool godMode = false;
@@ -41,6 +43,7 @@ public class PlayerController : MonoBehaviour
     {
         InputActionAsset inputActions = InputSystem.actions;
         startAction = inputActions.FindAction("Start");
+        engageLaneSwitchAction = inputActions.FindAction("EngageLaneSwitch");
         moveAction = inputActions.FindAction("Move");
 
         transform = GetComponent<Transform>();
@@ -60,13 +63,21 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        if (moveAction.WasPressedThisFrame())
+        if (moveAction.WasPerformedThisFrame() && !swipeConsumed)
         {
+            swipeConsumed = true;
             Vector2 input = moveAction.ReadValue<Vector2>();
+            Debug.Log("Swipe detected: " + input);
             if (input.x < 0)
                 Move(-1);
             else if (input.x > 0)
                 Move(1);
+        }
+
+        if (engageLaneSwitchAction.WasReleasedThisFrame())
+        {
+            swipeConsumed = false;
+            Debug.Log("Lane switch released");
         }
 
         float fuelTime;
