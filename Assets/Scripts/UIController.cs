@@ -7,6 +7,7 @@ using static UnityEngine.GraphicsBuffer;
 public class UIController : MonoBehaviour
 {
     [SerializeField] private bool debugMode = false;
+    [SerializeField] private GameObject cluster;
     [SerializeField] private TextMeshProUGUI healthText;
     [SerializeField] private TextMeshProUGUI fuelText;
     [SerializeField] private TextMeshProUGUI scoreText;
@@ -34,6 +35,8 @@ public class UIController : MonoBehaviour
             fuelText.gameObject.SetActive(true);
             scoreText.gameObject.SetActive(true);
         }
+
+        cluster.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -GetComponent<RectTransform>().rect.height / 2 + 270);
     }
     void Update()
     {
