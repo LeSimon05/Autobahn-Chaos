@@ -8,6 +8,8 @@ TagManager:
   - Tier 2 Obstacle
   - Tier 3 Obstacle
   - Fuel Can
+  - Start Button
+  - Exit Button
   layers:
   - Default
   - TransparentFX

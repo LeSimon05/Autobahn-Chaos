@@ -3,6 +3,8 @@ using UnityEngine;
 
 public class MapScrolling : MonoBehaviour
 {
+    [SerializeField] private bool scrollConstantly = false;
+
     [SerializeField]
     private GlobalSettings global;
 
@@ -13,7 +15,7 @@ public class MapScrolling : MonoBehaviour
 
     void LateUpdate()
     {
-        if (!global.IsRunning())
+        if (!global.IsRunning() && !scrollConstantly)
             return;
 
         Transform transform = GetComponent<Transform>();
