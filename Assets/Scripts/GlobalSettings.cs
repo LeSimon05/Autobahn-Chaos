@@ -6,6 +6,7 @@ public class GlobalSettings : ScriptableObject
 {
     [SerializeField]
     private float speed = 5f;
+    private float mapWidth = 16.875f;
 
     private float laneWidth = 3.25f;
 
@@ -16,6 +17,11 @@ public class GlobalSettings : ScriptableObject
     public float GetSpeed()
     {
         return speed;
+    }
+
+    public float GetMapWidth()
+    {
+        return mapWidth;
     }
 
     public float GetLaneWidth()
