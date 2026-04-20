@@ -6,18 +6,8 @@ public class MapScrolling : MonoBehaviour
     [SerializeField]
     private GlobalSettings global;
 
-    [SerializeField]
-    private GameObject top;
-    [SerializeField]
-    private GameObject mid;
-    [SerializeField]
-    private GameObject bottom;
-
-    private List<GameObject> mapParts;
-
     void Start()
     {
-        mapParts = new List<GameObject> {top, mid, bottom};
         Application.targetFrameRate = (int) Screen.currentResolution.refreshRateRatio.value; // Passt sich an die Geräte-Refresh-Rate an
     }
 
