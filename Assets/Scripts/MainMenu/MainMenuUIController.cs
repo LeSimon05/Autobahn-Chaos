@@ -1,9 +1,19 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 public class MainMenuUIController : MonoBehaviour
 {
     [SerializeField] private GlobalSettings global;
+    [SerializeField] private List<Animator> animators;
+    [SerializeField] private RectTransform controls;
+
+    void Start()
+    {
+        controls.anchoredPosition = new Vector2(0, -GetComponent<RectTransform>().rect.height / 2 + 540);
+    }
+
 
     public void OnButtonClick(GameObject button) {
         if (button.CompareTag("Start Button"))
@@ -14,5 +24,12 @@ public class MainMenuUIController : MonoBehaviour
         {
             Application.Quit();
         }
+    }
+
+    public Animator GetNextAnimator()
+    {
+        Animator nextAnimator = animators.FirstOrDefault();
+        animators.Remove(nextAnimator);
+        return nextAnimator;
     }
 }

@@ -10,6 +10,7 @@ TagManager:
   - Fuel Can
   - Start Button
   - Exit Button
+  - Menu Controller
   layers:
   - Default
   - TransparentFX
