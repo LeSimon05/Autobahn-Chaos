@@ -38,7 +38,10 @@ public class UIController : MonoBehaviour
         }
 
         cluster.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -GetComponent<RectTransform>().rect.height / 2 + 270);
-        global.GetBackgroundMusic().SetVolume(0.33f, 0.5f);
+        if (global.GetBackgroundMusic() != null)
+        {
+            global.GetBackgroundMusic().SetVolume(0.33f, 0.5f);
+        }
     }
     void Update()
     {
