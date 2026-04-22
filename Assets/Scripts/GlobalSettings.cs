@@ -7,12 +7,10 @@ public class GlobalSettings : ScriptableObject
     [SerializeField]
     private float speed = 5f;
     private float mapWidth = 16.875f;
-
     private float laneWidth = 3.25f;
-
     private bool running = true;
-
     private int playerYPosition = -2;
+    private AudioController backgroundMusic;
 
     public float GetSpeed()
     {
@@ -48,5 +46,15 @@ public class GlobalSettings : ScriptableObject
     public int GetPlayerYPosition()
     {
         return playerYPosition;
+    }
+
+    public void SetBackgroundMusic(AudioController music)
+    {
+        backgroundMusic = music;
+    }
+
+    public AudioController GetBackgroundMusic()
+    {
+        return backgroundMusic;
     }
 }

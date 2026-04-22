@@ -8,10 +8,13 @@ public class MainMenuUIController : MonoBehaviour
     [SerializeField] private GlobalSettings global;
     [SerializeField] private List<Animator> animators;
     [SerializeField] private RectTransform controls;
+    [SerializeField] private AudioController backgroundMusic;
 
     void Start()
     {
         controls.anchoredPosition = new Vector2(0, -GetComponent<RectTransform>().rect.height / 2 + 540);
+        DontDestroyOnLoad(backgroundMusic.gameObject);
+        global.SetBackgroundMusic(backgroundMusic);
     }
 
 

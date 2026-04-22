@@ -1909,6 +1909,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   debugMode: 0
+  global: {fileID: 11400000, guid: 10626bbcb953f4676bfe426c153d0d87, type: 2}
   cluster: {fileID: 798244556}
   healthText: {fileID: 43796887}
   fuelText: {fileID: 1308888444}
