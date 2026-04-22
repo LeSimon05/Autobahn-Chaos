@@ -67,13 +67,13 @@ public class CarSoundController : MonoBehaviour
             else if (currentGear < nextGearToDownshiftAt)
             {
                 LogToConsole("revving up");
-                RevTo(upshiftPitch);
+                RevTo(upshiftPitch, GetRevvingTime());
             } 
             else
             {
                 LogToConsole("ready to downshift, revving to random pitch first");
                 downShifting = true;
-                RevTo(Random.Range(audioSource.pitch, upshiftPitch - 0.1f));
+                RevTo(Random.Range(audioSource.pitch, upshiftPitch - 0.1f), GetRevvingTime());
             }
         }
     }
@@ -119,6 +119,11 @@ public class CarSoundController : MonoBehaviour
         audioSource.pitch = targetPitch;
         pitchChangeCoroutine = null;
         CheckState();
+    }
+
+    private float GetRevvingTime()
+    {
+        return 2f + 5f * (currentGear/8f);
     }
 
     private void LogToConsole(object message)
