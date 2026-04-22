@@ -5,7 +5,9 @@ public class CarSoundController : MonoBehaviour
 {
     [SerializeField] private bool debugMode = false;
     [SerializeField] private GlobalSettings global;
-    private AudioSource audioSource;
+    private readonly float crossfadeDuration = 0.25f;
+    private AudioSource activeAudioSource;
+    private AudioSource inactiveAudioSource;
     private Coroutine pitchChangeCoroutine;
     private float targetPitch;
     private int currentGear;
@@ -19,11 +21,40 @@ public class CarSoundController : MonoBehaviour
 
     void Start()
     {
-        audioSource = gameObject.GetComponent<AudioSource>();
+        SetAudioSources();
+        SetShiftSettings();
+        CheckState();
+    }
+
+    private void SetAudioSources() {
+        activeAudioSource = gameObject.GetComponents<AudioSource>()[0];
+        inactiveAudioSource = gameObject.GetComponents<AudioSource>()[1];
+    }
+
+    private void SetShiftSettings() {
         currentGear = 1;
         nextGearToDownshiftAt = Random.Range(4,8);
         howManyTimesToDownshift = Random.Range(1, nextGearToDownshiftAt - 1);
-        CheckState();
+    }
+
+    void Update()
+    {
+        FadeInFadeOut();
+    }
+
+    private void FadeInFadeOut()
+    {
+        if (activeAudioSource.isPlaying && activeAudioSource.clip != null)
+        {
+            float timeUntilEnd = activeAudioSource.clip.length - activeAudioSource.time;
+            float adjustedTimeUntilEnd = timeUntilEnd / activeAudioSource.pitch;
+            
+            if (adjustedTimeUntilEnd <= crossfadeDuration && activeAudioSource.volume == 1f)
+            {
+                LogToConsole($"Starting crossfade. Adjusted time until end: {adjustedTimeUntilEnd:F2} seconds");
+                CrossfadeToOtherSource();
+            }
+        }
     }
 
     private void CheckState()
@@ -35,7 +66,7 @@ public class CarSoundController : MonoBehaviour
 
         if (downShifting)
         {
-            if (audioSource.pitch <= downshiftPitch) 
+            if (activeAudioSource.pitch <= downshiftPitch) 
             {
                 LogToConsole("downshifting");
                 howManyTimesToDownshift--;
@@ -59,7 +90,7 @@ public class CarSoundController : MonoBehaviour
         }
         else
         {
-            if(audioSource.pitch >= upshiftPitch) 
+            if(activeAudioSource.pitch >= upshiftPitch) 
             {
                 LogToConsole("upshifting");
                 Upshift();
@@ -73,7 +104,7 @@ public class CarSoundController : MonoBehaviour
             {
                 LogToConsole("ready to downshift, revving to random pitch first");
                 downShifting = true;
-                RevTo(Random.Range(audioSource.pitch, upshiftPitch - 0.1f), GetRevvingTime());
+                RevTo(Random.Range(activeAudioSource.pitch, upshiftPitch - 0.1f), GetRevvingTime());
             }
         }
     }
@@ -106,19 +137,44 @@ public class CarSoundController : MonoBehaviour
             yield break;
         }
 
-        float startPitch = audioSource.pitch;
+        float startPitch = activeAudioSource.pitch;
         float elapsed = 0f;
 
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
-            audioSource.pitch = Mathf.Lerp(startPitch, targetPitch, elapsed / duration);
+            SetPitch(Mathf.Lerp(startPitch, targetPitch, elapsed / duration));
             yield return null;
         }
 
-        audioSource.pitch = targetPitch;
+        SetPitch(targetPitch);
         pitchChangeCoroutine = null;
         CheckState();
+    }
+
+    private void SetPitch(float pitch)
+    {
+        activeAudioSource.pitch = pitch;
+        inactiveAudioSource.pitch = pitch;
+    }
+
+    private void CrossfadeToOtherSource()
+    {
+        SwitchAudioComponents();
+
+        activeAudioSource.Play();
+        StartCoroutines();
+    }
+
+    private void SwitchAudioComponents() {
+        AudioSource tempSource = activeAudioSource;
+        activeAudioSource = inactiveAudioSource;
+        inactiveAudioSource = tempSource;
+    }
+
+    private void StartCoroutines() {
+        StartCoroutine(AudioController.AdjustVolume(activeAudioSource, 1f, crossfadeDuration, null));
+        StartCoroutine(AudioController.AdjustVolume(inactiveAudioSource, 0f, crossfadeDuration, null));
     }
 
     private float GetRevvingTime()

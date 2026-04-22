@@ -34,20 +34,21 @@ public class AudioController : MonoBehaviour
         if (volumeChangeCoroutine != null) {
             StopCoroutine(volumeChangeCoroutine);
         }
-        volumeChangeCoroutine = StartCoroutine(AdjustVolume(volume, duration));
+        volumeChangeCoroutine = StartCoroutine(AdjustVolume(audioSource, volume, duration, volumeChangeCoroutine));
     }
 
-    private IEnumerator AdjustVolume(float targetVolume, float duration) {
-        float startVolume = audioSource.volume;
+    public static IEnumerator AdjustVolume(AudioSource source, float targetVolume, float duration, Coroutine coroutine) {
+        float startVolume = source.volume;
         float elapsed = 0f;
 
         while (elapsed < duration) {
             elapsed += Time.deltaTime;
-            audioSource.volume = Mathf.Lerp(startVolume, targetVolume, elapsed / duration);
+            source.volume = Mathf.Lerp(startVolume, targetVolume, elapsed / duration);
             yield return null;
         }
 
-        audioSource.volume = targetVolume;
-        volumeChangeCoroutine = null;
+        source.volume = targetVolume;
+        if (coroutine != null)
+            coroutine = null;
     }
 }
