@@ -3,6 +3,7 @@ using UnityEngine;
 
 public class AudioController : MonoBehaviour
 {
+    [SerializeField] private GlobalSettings global;
     private AudioSource audioSource;
     private Coroutine volumeChangeCoroutine;
     [SerializeField] private bool loop;
@@ -10,6 +11,7 @@ public class AudioController : MonoBehaviour
     void Start()
     {
         audioSource = gameObject.GetComponent<AudioSource>();
+        audioSource.volume = global.GetMusicVolume();
         Play();
     }
 

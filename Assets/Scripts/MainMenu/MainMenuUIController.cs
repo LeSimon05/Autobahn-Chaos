@@ -9,6 +9,7 @@ public class MainMenuUIController : MonoBehaviour
     [SerializeField] private List<Animator> animators;
     [SerializeField] private RectTransform controls;
     [SerializeField] private AudioController backgroundMusic;
+    [SerializeField] private SettingsMenuController settingsMenu;
 
     void Start()
     {
@@ -23,9 +24,9 @@ public class MainMenuUIController : MonoBehaviour
         {
             global.StartGame();
         } 
-        else if (button.CompareTag("Exit Button"))
+        else if (button.CompareTag("Settings Button"))
         {
-            Application.Quit();
+            settingsMenu.Open();
         }
     }
 

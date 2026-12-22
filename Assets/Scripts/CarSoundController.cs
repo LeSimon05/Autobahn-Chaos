@@ -6,6 +6,7 @@ public class CarSoundController : MonoBehaviour
     [SerializeField] private bool debugMode = false;
     [SerializeField] private GlobalSettings global;
     private readonly float crossfadeDuration = 0.25f;
+    private float volume;
     private AudioSource activeAudioSource;
     private AudioSource inactiveAudioSource;
     private Coroutine pitchChangeCoroutine;
@@ -19,9 +20,15 @@ public class CarSoundController : MonoBehaviour
     private readonly float upshiftPitch = 3f;
     private readonly float afterUpshiftPitch = 2.0f;
 
-    void Start()
+    void Awake()
     {
         SetAudioSources();
+        volume = global.GetCarVolume();
+        activeAudioSource.volume = volume;
+    }
+
+    void Start()
+    {
         SetShiftSettings();
         CheckState();
     }
@@ -49,7 +56,7 @@ public class CarSoundController : MonoBehaviour
             float timeUntilEnd = activeAudioSource.clip.length - activeAudioSource.time;
             float adjustedTimeUntilEnd = timeUntilEnd / activeAudioSource.pitch;
             
-            if (adjustedTimeUntilEnd <= crossfadeDuration && activeAudioSource.volume == 1f)
+            if (adjustedTimeUntilEnd <= crossfadeDuration && activeAudioSource.volume == volume)
             {
                 LogToConsole($"Starting crossfade. Adjusted time until end: {adjustedTimeUntilEnd:F2} seconds");
                 CrossfadeToOtherSource();
@@ -173,7 +180,7 @@ public class CarSoundController : MonoBehaviour
     }
 
     private void StartCoroutines() {
-        StartCoroutine(AudioController.AdjustVolume(activeAudioSource, 1f, crossfadeDuration, null));
+        StartCoroutine(AudioController.AdjustVolume(activeAudioSource, volume, crossfadeDuration, null));
         StartCoroutine(AudioController.AdjustVolume(inactiveAudioSource, 0f, crossfadeDuration, null));
     }
 

@@ -11,6 +11,17 @@ public class GlobalSettings : ScriptableObject
     private bool running = true;
     private int playerYPosition = -2;
     private AudioController backgroundMusic;
+    private float musicVolume = 1f;
+    private float carVolume = 1f;
+
+    private void OnEnable()
+    {
+        if (!CanSaveVolumes())
+            return;
+
+        musicVolume = PlayerPrefs.GetFloat("MusicVolume", 1f);
+        carVolume = PlayerPrefs.GetFloat("CarVolume", 1f);
+    }
 
     public float GetSpeed()
     {
@@ -56,5 +67,41 @@ public class GlobalSettings : ScriptableObject
     public AudioController GetBackgroundMusic()
     {
         return backgroundMusic;
+    }
+
+    public float GetMusicVolume()
+    {
+        return musicVolume;
+    }
+
+    public void SetMusicVolume(float volume)
+    {
+        musicVolume = volume;
+    }
+
+    public float GetCarVolume()
+    {
+        return carVolume;
+    }
+
+    public void SetCarVolume(float volume)
+    {
+        carVolume = volume;
+    }
+
+    public void SaveVolumes()
+    {
+        if (!CanSaveVolumes())
+            return;
+
+        PlayerPrefs.SetFloat("MusicVolume", musicVolume);
+        PlayerPrefs.SetFloat("CarVolume", carVolume);
+        PlayerPrefs.Save();
+    }
+
+    // The web build must not store anything on the visitor's device (PlayerPrefs uses IndexedDB there)
+    private bool CanSaveVolumes()
+    {
+        return Application.platform != RuntimePlatform.WebGLPlayer;
     }
 }

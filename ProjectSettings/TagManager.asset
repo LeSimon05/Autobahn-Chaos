@@ -9,7 +9,7 @@ TagManager:
   - Tier 3 Obstacle
   - Fuel Can
   - Start Button
-  - Exit Button
+  - Settings Button
   - Menu Controller
   layers:
   - Default
