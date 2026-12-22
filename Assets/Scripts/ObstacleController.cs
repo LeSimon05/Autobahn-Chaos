@@ -7,12 +7,9 @@ public class ObstacleController : MonoBehaviour
 
     private float speed;
 
-    private Transform transform;
-
     void Start()
     {
         speed = global.GetSpeed();
-        transform = GetComponent<Transform>();
     }
 
     void LateUpdate()

@@ -13,11 +13,21 @@ public class MainMenuUIController : MonoBehaviour
 
     void Start()
     {
-        controls.anchoredPosition = new Vector2(0, -GetComponent<RectTransform>().rect.height / 2 + 540);
+        PlaceControls();
         DontDestroyOnLoad(backgroundMusic.gameObject);
         global.SetBackgroundMusic(backgroundMusic);
     }
 
+    // called by Unity when the canvas changes its size
+    void OnRectTransformDimensionsChange()
+    {
+        PlaceControls();
+    }
+
+    private void PlaceControls()
+    {
+        controls.anchoredPosition = new Vector2(0, -GetComponent<RectTransform>().rect.height / 2 + 540);
+    }
 
     public void OnButtonClick(GameObject button) {
         if (button.CompareTag("Start Button"))

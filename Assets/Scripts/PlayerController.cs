@@ -5,9 +5,11 @@ using UnityEngine.InputSystem;
 public class PlayerController : MonoBehaviour
 {
     InputAction startAction;
-    InputAction engageLaneSwitchAction;
     InputAction moveAction;
-    private bool swipeConsumed = false;
+    private const float steerThreshold = 0.5f;   // how far a stick has to be pushed (0-1)
+    private const float swipeThreshold = 0.03f;  // how far a finger has to move (share of the screen width)
+    private bool steerConsumed = false;
+    private Vector2 swipe;
 
     [SerializeField]
     private bool godMode = false;
@@ -24,9 +26,7 @@ public class PlayerController : MonoBehaviour
     private bool drivingOnEmergencyLane = false;
     private int health = 100;
     private int fuel = 100;
-    private float time;
-
-    private Transform transform;
+    private float burnedFuel; // part of the next fuel unit that is already used up
 
     private Transform parent;
     [SerializeField] private float laneSwitchDuration = 0.2f; // Dauer des Slide (Sekunden)
@@ -43,10 +43,8 @@ public class PlayerController : MonoBehaviour
     {
         InputActionAsset inputActions = InputSystem.actions;
         startAction = inputActions.FindAction("Start");
-        engageLaneSwitchAction = inputActions.FindAction("EngageLaneSwitch");
         moveAction = inputActions.FindAction("Move");
 
-        transform = GetComponent<Transform>();
         canvasUI = canvas.GetComponent<UIController>();
         canvasUI.UpdateHealth(health);
         canvasUI.UpdateFuel(fuel);
@@ -63,22 +61,7 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        if (moveAction.WasPerformedThisFrame() && !swipeConsumed)
-        {
-            swipeConsumed = true;
-            Vector2 input = moveAction.ReadValue<Vector2>();
-            Debug.Log("Swipe detected: " + input);
-            if (input.x < 0)
-                Move(-1);
-            else if (input.x > 0)
-                Move(1);
-        }
-
-        if (engageLaneSwitchAction.WasReleasedThisFrame())
-        {
-            swipeConsumed = false;
-            Debug.Log("Lane switch released");
-        }
+        Steer();
 
         float fuelTime;
         if (drivingOnEmergencyLane)
@@ -86,16 +69,56 @@ public class PlayerController : MonoBehaviour
         else
             fuelTime = 0.25f;
 
-        time += Time.deltaTime;
-        if (time > fuelTime && !godMode)
+        if (!godMode)
+            burnedFuel += Time.deltaTime / fuelTime;
+
+        if (burnedFuel >= 1f)
         {
-            time = 0;
-            fuel -= 1;
+            int units = (int) burnedFuel;
+            burnedFuel -= units;
+            fuel -= units;
             canvasUI.UpdateFuel(fuel);
         }
 
         if (fuel <= 0 && !godMode)
             global.EndGame();
+    }
+
+    // One lane per key press, stick push or swipe
+    private void Steer()
+    {
+        Vector2 input = moveAction.ReadValue<Vector2>();
+        Touchscreen touchscreen = Touchscreen.current;
+        bool touching = touchscreen != null && (touchscreen.press.isPressed || touchscreen.press.wasReleasedThisFrame);
+        int direction = 0;
+
+        if (touching)
+        {
+            if (touchscreen.press.wasPressedThisFrame)
+            {
+                swipe = Vector2.zero;
+                steerConsumed = false;
+            }
+
+            // a finger only sends small steps, so add them up until it is clearly a sideways swipe
+            swipe += input;
+            if (Mathf.Abs(swipe.x) >= swipeThreshold * Screen.width && Mathf.Abs(swipe.x) > Mathf.Abs(swipe.y))
+                direction = (int) Mathf.Sign(swipe.x);
+        }
+        else
+        {
+            swipe = Vector2.zero;
+            if (Mathf.Abs(input.x) >= steerThreshold)
+                direction = (int) Mathf.Sign(input.x);
+            else
+                steerConsumed = false;
+        }
+
+        if (direction != 0 && !steerConsumed)
+        {
+            steerConsumed = true;
+            Move(direction);
+        }
     }
 
     void Move(int direction) {
@@ -218,8 +241,11 @@ public class PlayerController : MonoBehaviour
 
     void OnTriggerEnter2D(Collider2D collision)
     {
-        if (godMode)
+        if (godMode || !global.IsRunning())
             return;
+
+        // every object counts only once, even if the car touches it again
+        collision.enabled = false;
 
         switch (collision.gameObject.tag)
         {
@@ -234,6 +260,7 @@ public class PlayerController : MonoBehaviour
                 break;
             case "Fuel Can":
                 fuel = 100;
+                canvasUI.UpdateFuel(fuel);
                 Destroy(collision.gameObject);
                 break;
         }

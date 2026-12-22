@@ -8,7 +8,7 @@ public class GlobalSettings : ScriptableObject
     private float speed = 5f;
     private float mapWidth = 16.875f;
     private float laneWidth = 3.25f;
-    private bool running = true;
+    [System.NonSerialized] private bool running = true; // otherwise the Editor keeps a game over for the next play session
     private int playerYPosition = -2;
     private AudioController backgroundMusic;
     private float musicVolume = 1f;

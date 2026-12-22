@@ -62,7 +62,9 @@ public class ObstacleSpawnerController : MonoBehaviour
         Vector2 cameraBounds = Camera.main.ScreenToWorldPoint(new Vector2(Screen.width, Screen.height));
         currentObstacleLane = lane;
 
-        obstacle.transform.position = new Vector2(lane * global.GetLaneWidth(), cameraBounds.y);
+        // completely above the screen, otherwise its lower half would pop up in view
+        float halfHeight = obstacle.GetComponent<SpriteRenderer>().bounds.extents.y;
+        obstacle.transform.position = new Vector2(lane * global.GetLaneWidth(), cameraBounds.y + halfHeight);
         return obstacle;
     }
 

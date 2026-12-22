@@ -35,7 +35,7 @@ public class ScoreUIController : MonoBehaviour
     Image CreateDigit(int digit, int index)
     {
         GameObject newDigit = new GameObject("Digit" + index);
-        newDigit.transform.SetParent(transform);
+        newDigit.transform.SetParent(transform, false);
 
         Image image = newDigit.AddComponent<Image>();
         image.sprite = digitSprites[digit];

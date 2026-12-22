@@ -1,41 +1,49 @@
-using System.Collections;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
-public class ButtonController : MonoBehaviour
+public class ButtonController : MonoBehaviour, IPointerUpHandler
 {
     private float targetRotationX;
-    private Coroutine currentRotationCoroutine;
+    private float rotationX;
+    private RectTransform rectTransform;
+    private Image image;
+
+    void Awake()
+    {
+        rectTransform = GetComponent<RectTransform>();
+        image = GetComponent<Image>();
+    }
 
     public void AnimateClick()
     {
         targetRotationX = -45f; 
-        StartAnimation();
     }
 
     public void AnimateRelease()
     {
         targetRotationX = 0f; 
-        StartAnimation();
     }
 
-    private void StartAnimation()
-    {   
-        if (currentRotationCoroutine != null)
-        {
-            StopCoroutine(currentRotationCoroutine);
-        }
-        currentRotationCoroutine = StartCoroutine(RotateBack());  
-    }
-
-    private IEnumerator RotateBack()
+    public void OnPointerUp(PointerEventData eventData)
     {
-        while (Mathf.Abs(transform.rotation.eulerAngles.x - targetRotationX) > 0.1f)
-        {
-            float newX = Mathf.LerpAngle(transform.rotation.eulerAngles.x, targetRotationX, Time.deltaTime * 20f);
-            transform.rotation = Quaternion.Euler(newX, transform.rotation.eulerAngles.y, transform.rotation.eulerAngles.z);
-            yield return null;
-        }
-        transform.rotation = Quaternion.Euler(targetRotationX, transform.rotation.eulerAngles.y, transform.rotation.eulerAngles.z);
-        currentRotationCoroutine = null;
+        AnimateRelease();
+    }
+
+    // The Animator sets the rotation in every frame, so the tilt has to be added after it
+    void LateUpdate()
+    {
+        if (rotationX == targetRotationX && rotationX == 0f)
+            return;
+
+        rotationX = Mathf.Lerp(rotationX, targetRotationX, Time.deltaTime * 20f);
+        if (Mathf.Abs(rotationX - targetRotationX) < 0.1f)
+            rotationX = targetRotationX;
+        rectTransform.localRotation *= Quaternion.Euler(rotationX, 0f, 0f);
+
+        // a tilted pedal looks shorter, but the clickable area has to keep its height
+        float height = rectTransform.rect.height;
+        float tiltedHeight = height * Mathf.Cos(rotationX * Mathf.Deg2Rad);
+        image.raycastPadding = new Vector4(0f, 0f, 0f, height - height * height / tiltedHeight);
     }
 }

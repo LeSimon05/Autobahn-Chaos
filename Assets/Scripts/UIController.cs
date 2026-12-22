@@ -1,8 +1,6 @@
 using TMPro;
-using Unity.Burst.CompilerServices;
 using UnityEngine;
 using UnityEngine.UI;
-using static UnityEngine.GraphicsBuffer;
 
 public class UIController : MonoBehaviour
 {
@@ -37,12 +35,24 @@ public class UIController : MonoBehaviour
             scoreText.gameObject.SetActive(true);
         }
 
-        cluster.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -GetComponent<RectTransform>().rect.height / 2 + 270);
+        PlaceCluster();
         if (global.GetBackgroundMusic() != null)
         {
             global.GetBackgroundMusic().SetVolume(0.1f * global.GetMusicVolume(), 1f);
         }
     }
+
+    // called by Unity when the canvas changes its size
+    void OnRectTransformDimensionsChange()
+    {
+        PlaceCluster();
+    }
+
+    private void PlaceCluster()
+    {
+        cluster.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -GetComponent<RectTransform>().rect.height / 2 + 270);
+    }
+
     void Update()
     {
         setYSmoothly(healthBar.rectTransform, targetHealthY, ref healthVelocity);

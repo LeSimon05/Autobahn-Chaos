@@ -15,6 +15,7 @@ public class CarSoundController : MonoBehaviour
     private int nextGearToDownshiftAt;
     private int howManyTimesToDownshift;
     private bool downShifting = false;
+    private bool stopped = false;
     private readonly float downshiftPitch = 1.5f;
     private readonly float afterDownshiftPitch = 2.5f;
     private readonly float upshiftPitch = 3f;
@@ -46,7 +47,30 @@ public class CarSoundController : MonoBehaviour
 
     void Update()
     {
+        if (stopped)
+            return;
+
+        if (!global.IsRunning())
+        {
+            stopped = true;
+            StopAllCoroutines(); // rev changes and crossfades
+            StartCoroutine(FadeOutAndStop());
+            return;
+        }
+
+        // Unity stops all sounds when the audio device changes (e.g. headphones unplugged)
+        if (!activeAudioSource.isPlaying)
+            activeAudioSource.Play();
+
         FadeInFadeOut();
+    }
+
+    private IEnumerator FadeOutAndStop()
+    {
+        StartCoroutine(AudioController.AdjustVolume(inactiveAudioSource, 0f, crossfadeDuration, null));
+        yield return AudioController.AdjustVolume(activeAudioSource, 0f, crossfadeDuration, null);
+        activeAudioSource.Stop();
+        inactiveAudioSource.Stop();
     }
 
     private void FadeInFadeOut()
@@ -131,7 +155,7 @@ public class CarSoundController : MonoBehaviour
     private void RevTo(float pitch, float duration = 2f)
     {
         targetPitch = pitch;
-        while (pitchChangeCoroutine != null)
+        if (pitchChangeCoroutine != null)
         {
             StopCoroutine(pitchChangeCoroutine);
         }

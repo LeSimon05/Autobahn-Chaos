@@ -10,7 +10,7 @@ public class MapScrolling : MonoBehaviour
 
     void Start()
     {
-        Application.targetFrameRate = (int) Screen.currentResolution.refreshRateRatio.value; // Passt sich an die Geräte-Refresh-Rate an
+        Application.targetFrameRate = Mathf.RoundToInt((float) Screen.currentResolution.refreshRateRatio.value); // Passt sich an die Geräte-Refresh-Rate an
     }
 
     void LateUpdate()
