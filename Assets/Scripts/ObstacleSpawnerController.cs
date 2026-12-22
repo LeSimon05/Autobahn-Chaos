@@ -33,7 +33,7 @@ public class ObstacleSpawnerController : MonoBehaviour
 
     private void Update()
     {
-        if (obstaclesPerWave.Count == 0)
+        if (!global.IsRunning() || obstaclesPerWave.Count == 0)
             return;
 
         GameObject nextObstacle = obstaclesPerWave.Peek();

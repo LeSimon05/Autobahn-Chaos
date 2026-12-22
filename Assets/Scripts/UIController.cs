@@ -15,6 +15,7 @@ public class UIController : MonoBehaviour
     [SerializeField] private Image fuelBar;
     [SerializeField] private Animator fuelIconAnimator;
     [SerializeField] private GameObject scoreUI;
+    [SerializeField] private DeathScreenController deathScreen;
     private ScoreUIController scoreUIController;
     private float smoothTime = 0.2f;
     private float targetHealthY;
@@ -95,6 +96,11 @@ public class UIController : MonoBehaviour
             fuelIconAnimator.SetTrigger("StopPulse");
             fuelIconPulsing = false;
         }
+    }
+
+    // obstacle: what the car crashed into, null if it ran out of fuel
+    public void ShowDeathScreen(string obstacle) {
+        deathScreen.Show(int.Parse(scoreText.text), obstacle);
     }
 
     public void IncreaseScore() {

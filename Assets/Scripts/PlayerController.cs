@@ -4,7 +4,6 @@ using UnityEngine.InputSystem;
 
 public class PlayerController : MonoBehaviour
 {
-    InputAction startAction;
     InputAction moveAction;
     private const float steerThreshold = 0.5f;   // how far a stick has to be pushed (0-1)
     private const float swipeThreshold = 0.03f;  // how far a finger has to move (share of the screen width)
@@ -42,7 +41,6 @@ public class PlayerController : MonoBehaviour
     void Start()
     {
         InputActionAsset inputActions = InputSystem.actions;
-        startAction = inputActions.FindAction("Start");
         moveAction = inputActions.FindAction("Move");
 
         canvasUI = canvas.GetComponent<UIController>();
@@ -54,12 +52,7 @@ public class PlayerController : MonoBehaviour
     void Update()
     {
         if (!global.IsRunning())
-        {
-            if(startAction.WasPressedThisFrame())
-                global.StartGame();
-
             return;
-        }
 
         Steer();
 
@@ -81,7 +74,16 @@ public class PlayerController : MonoBehaviour
         }
 
         if (fuel <= 0 && !godMode)
-            global.EndGame();
+            EndGame(null);
+    }
+
+    // obstacle: what the car crashed into, null if it ran out of fuel
+    private void EndGame(string obstacle)
+    {
+        global.EndGame();
+        foreach (ParticleSystem exhaust in GetComponentsInChildren<ParticleSystem>())
+            exhaust.Stop();
+        canvasUI.ShowDeathScreen(obstacle);
     }
 
     // One lane per key press, stick push or swipe
@@ -247,16 +249,20 @@ public class PlayerController : MonoBehaviour
         // every object counts only once, even if the car touches it again
         collision.enabled = false;
 
+        string obstacle = "";
         switch (collision.gameObject.tag)
         {
             case "Tier 1 Obstacle":
                 health-=50;
+                obstacle = "pothole";
                 break;
             case "Tier 2 Obstacle":
                 health-=20;
+                obstacle = "branch";
                 break;
             case "Tier 3 Obstacle":
                 health-=10;
+                obstacle = "cone";
                 break;
             case "Fuel Can":
                 fuel = 100;
@@ -268,6 +274,9 @@ public class PlayerController : MonoBehaviour
         canvasUI.UpdateHealth(health);
 
         if (health <= 0)
-            global.EndGame();
+        {
+            StopAllCoroutines(); // the wreck stays where it is
+            EndGame(obstacle);
+        }
     }
 }

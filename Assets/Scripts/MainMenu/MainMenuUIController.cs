@@ -14,6 +14,12 @@ public class MainMenuUIController : MonoBehaviour
     void Start()
     {
         PlaceControls();
+
+        // the music of the last visit is still playing if the player comes back from the game
+        AudioController oldMusic = global.GetBackgroundMusic();
+        if (oldMusic != null && oldMusic != backgroundMusic)
+            Destroy(oldMusic.gameObject);
+
         DontDestroyOnLoad(backgroundMusic.gameObject);
         global.SetBackgroundMusic(backgroundMusic);
     }
