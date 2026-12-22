@@ -144,13 +144,12 @@ public class ClusterProbe : Probe
         }
         // corners of the cluster are plain black, right inner line is red
         Check("plain black background", Near(At(20, 300), 0, 0, 0, 3) && Near(At(1060, 8), 0, 0, 0, 3) && Near(At(540, 520), 0, 0, 0, 3), Hex(At(20, 300)) + " " + Hex(At(1060, 8)));
-        // real crashes and a real fuel can move the needles
+        // Real crashes and a real fuel can move the needles. The car only runs until the hit, because the
+        // fuel bar never comes to rest while fuel burns.
         W = 1080;
         H = 1920;
         ui.UpdateHealth(100);
         ui.UpdateFuel(100);
-        pc.enabled = true;
-        yield return Frames(2);
         foreach (var name in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs" }).Select(AssetDatabase.GUIDToAssetPath).Where(p => p.Contains("obstacle") || p.ToLower().Contains("fuel") || p.ToLower().Contains("can")))
         {
             S(pc, "health", 100);
@@ -158,14 +157,16 @@ public class ClusterProbe : Probe
             ui.UpdateHealth(100);
             ui.UpdateFuel(60);
             yield return Settle();
+            pc.enabled = true;
             var o = Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(name));
             o.transform.position = pc.transform.position;
             yield return new WaitForSeconds(.3f);
+            pc.enabled = false;
             if (o)
                 Destroy(o);
             yield return Settle();
             int h = F<int>(pc, "health"), f = F<int>(pc, "fuel");
-            Check($"hit {System.IO.Path.GetFileNameWithoutExtension(name)}: bars show health {h} and fuel {f}", (h < 100 || f > 60) && Mathf.Abs(bars[0].rectTransform.anchoredPosition.y - (h - 100) * 4.55f) < .1f && Mathf.Abs(bars[1].rectTransform.anchoredPosition.y - (f - 100) * 4.55f) < 5, bars[0].rectTransform.anchoredPosition.y + " " + bars[1].rectTransform.anchoredPosition.y);
+            Check($"hit {System.IO.Path.GetFileNameWithoutExtension(name)}: bars show health {h} and fuel {f}", (h < 100 || f > 60) && Mathf.Abs(bars[0].rectTransform.anchoredPosition.y - (h - 100) * 4.55f) < .1f && Mathf.Abs(bars[1].rectTransform.anchoredPosition.y - (f - 100) * 4.55f) < .1f, bars[0].rectTransform.anchoredPosition.y + " " + bars[1].rectTransform.anchoredPosition.y);
         }
         Done();
     }
