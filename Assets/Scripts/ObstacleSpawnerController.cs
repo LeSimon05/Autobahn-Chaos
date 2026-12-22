@@ -22,7 +22,6 @@ public class ObstacleSpawnerController : MonoBehaviour
     private int waveForFuelCan;
 
     private Queue<GameObject> obstaclesPerWave;
-    private GameObject currentObstacle;
 
     void Start()
     {
@@ -34,14 +33,16 @@ public class ObstacleSpawnerController : MonoBehaviour
 
     private void Update()
     {
-        if (currentObstacle != null && currentObstacle.GetComponent<Transform>().position.y < global.GetPlayerYPosition())
+        if (obstaclesPerWave.Count == 0)
+            return;
+
+        GameObject nextObstacle = obstaclesPerWave.Peek();
+        // null: already destroyed below the screen, so it was passed as well
+        if (nextObstacle == null || nextObstacle.transform.position.y < global.GetPlayerYPosition())
         {
-            canvasUI.IncreaseScore();
             obstaclesPerWave.Dequeue();
-            
+            canvasUI.IncreaseScore();
         }
-        if (obstaclesPerWave.Count > 0)
-            currentObstacle = obstaclesPerWave.Peek();
     }
 
     GameObject SelectRandomObstacle()
