@@ -16,12 +16,9 @@ public class AudioController : MonoBehaviour
     public void Play()
     {
         float cachedVolume = audioSource.volume;
-        if(audioSource.isPlaying) {
-            return;
-        }
         SetVolume(0f, 0f);
         audioSource.Play();
-        SetVolume(1f, cachedVolume);
+        SetVolume(cachedVolume, 1f);
 
         if(loop) {
             Invoke(nameof(Play), audioSource.clip.length);
