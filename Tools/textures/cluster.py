@@ -1,0 +1,151 @@
+"""Draws "Cluster" in the style of the BMW ID8 display (200 x 100 cells, 5.4 pixels per cell).
+
+The windows for the two bars stay transparent, the game moves the bars behind them. The script also
+writes "Cluster preview" with the bars at different levels.
+"""
+import math
+
+from PIL import Image
+
+from common import SPRITES, original, output_folder, save
+
+old=original('Cluster','995ceb8')
+N,M=200,100
+bx=[round(i*5.4) for i in range(N+1)]
+by=[round(j*5.4) for j in range(M+1)]
+s=[[old.getpixel(((bx[i]+bx[i+1])//2,(by[j]+by[j+1])//2)) for i in range(N)] for j in range(M)]
+WH=(255,255,255)
+LB,DB,RD=(129,196,255),(22,88,142),(231,34,46)
+BLUE,BLUE2=(44,156,255),(32,128,222)
+RED,RED2=(255,44,62),(222,26,46)
+PAN,PAN2,LINE=(11,24,50),(9,19,40),(19,40,78)
+MST=[(26,72,128),(17,38,88),(88,20,44)]
+
+
+def rows(col,left):
+    return {j:[i for i in range(N) if (i<100)==left and s[j][i][:3]==col and s[j][i][3]] for j in range(M)}
+
+
+def draw(fine=True):
+    g=[[(0,0,0,255)]*N for _ in range(M)]
+    # the bars are visible from row 8 to row 91
+    o,n=rows(LB,True),rows(DB,True)
+    top,bot=8,91
+    # corners of both lines, read from the old texture
+    xo={j:min(o[j]) for j in range(top,bot+1) if o[j]}
+    xn={j:min(n[j]) for j in range(top,bot+1) if n[j]}
+    if fine:
+        def path(x):
+            m=min(x.values())
+            flat=[j for j in x if x[j]==m]
+            a,b=flat[0],flat[-1]
+            k=(a+b)/2
+            return {j:round(m+(x[top]-m)*max(0,(k-1-j))/(k-1-top) if j<k else m+(x[bot]-m)*max(0,(j-k-1))/(bot-k-1)) for j in range(top,bot+1)}
+        xo,xn=path(xo),path(xn)
+    for j in range(top,bot+1):
+        a,b=xo[j],xn[j]
+        for i in range(a+2,b):
+            g[j][i]=(0,0,0,0)
+            g[j][N-1-i]=(0,0,0,0)
+        for i in (a,a+1):
+            g[j][i]=BLUE+(255,)
+            g[j][N-1-i]=RED+(255,)
+        for i in ((b,) if fine else (b,b+1)):
+            g[j][i]=BLUE2+(255,)
+            g[j][N-1-i]=RED2+(255,)
+    if fine:  # no gaps between the steps of the thin line
+        for x,w,c,d in ((xo,2,BLUE,RED),(xn,1,BLUE2,RED2)):
+            for j in range(top,bot):
+                p,q=x[j],x[j+1]
+                for i in range(min(p,q)+w,max(p,q)):
+                    g[j][i]=c+(255,)
+                    g[j][N-1-i]=d+(255,)
+    # marks at 75, 50 and 25 percent
+    for j in (29,50,71):
+        for i in range(xo[j]+2,xo[j]+5):
+            g[j][i]=(176,216,255,255)
+            g[j][N-1-i]=(255,190,196,255)
+    # rails above and below
+    for j in list(range(0,top))+list(range(bot+1,M)):
+        for i in range(N):
+            c=s[j][i]
+            if c[:3]==LB:
+                g[j][i]=BLUE+(255,)
+            if c[:3]==RD:
+                g[j][i]=RED+(255,)
+    # glass panels: slanted gaps like in the original, black border towards the lines
+    d=lambda j:-(j-17)*.42
+    for j in range(18,88):
+        l,r=xn[j]+5,N-1-xn[j]-5
+        for i in range(l,r+1):
+            u=i-d(j)  # position along the top edge
+            gap=[62,74,146]
+            if any(0<=u-k<1.6 for k in gap):
+                continue
+            # free strips left and right, where the original shows speed and gear
+            if u<62 and 40<=j<52:
+                continue
+            if u>146 and 40<=j<52:
+                continue
+            g[j][i]=(PAN if j<52 else PAN2)+(255,)
+    # thin lines on the glass
+    for i in range(N):
+        for j in (40,):
+            if 76<i-d(j)<146 and g[j][i][:3] in (PAN,PAN2):
+                g[j][i]=LINE+(255,)
+    # M stripes, fading towards the bottom
+    for j in range(18,60):
+        t=1 if j<28 else .78 if j<34 else .58 if j<40 else .36 if j<46 else .2 if j<53 else .1
+        for k,c in enumerate(MST):
+            for w in range(6):
+                i=math.floor(118+k*6+w+d(j)+.5)
+                p=g[j][i][:3]
+                if p in (PAN,PAN2,LINE):
+                    g[j][i]=tuple(round(v*(1-t)+u*t) for v,u in zip(p,c))+(255,)
+    # lettering, the 25 moves up by one cell onto its mark
+    for j in range(M):
+        for i in range(N):
+            if s[j][i]==WH+(255,):
+                g[j-1 if 68<=j<=76 else j][i]=WH+(255,)
+    im=Image.new('RGBA',(1080,540))
+    for j in range(M):
+        for i in range(N):
+            im.paste(g[j][i],(bx[i],by[j],bx[i+1],by[j+1]))
+    return im
+
+
+# cluster with its bars, as the game shows it at the given health and fuel (0 to 1)
+# the colors and the needle height repeat the values of the bars in GameScene
+def preview(f,hv,fv,score='47',icons=0,FB=(16,100,212),FR=(208,16,42),TB=(9,32,62),TR=(56,12,24),needle=11):
+    im=Image.new('RGB',(1080,540))
+    for v,cx,c,t in ((hv,215,FB,TB),(fv,865,FR,TR)):
+        im.paste(t,(cx-125,42,cx+125,497))
+        y=42+round((1-v)*455)
+        if y<540:
+            im.paste(c,(cx-125,y,cx+125,min(540,y+455)))
+            im.paste(WH,(cx-125,y,cx+125,min(540,y+needle)))
+    im.paste(f,(0,0),f)
+    n=Image.open(SPRITES/'numbers.png').convert('RGBA')
+    tot=len(score)*60+(len(score)-1)*20
+    x0=540-tot//2
+    for k,ch in enumerate(score):
+        c=int(ch)
+        t=n.crop((c%4*3,c//4*5,c%4*3+3,c//4*5+5)).resize((60,100),0)
+        im.paste(t,(x0+k*80,220),t)
+    if icons:
+        q=Image.open(SPRITES/'Cluster Icons.png').convert('RGBA')
+        for k,cx in enumerate((411,669)):
+            t=q.crop((0,k*24,24,k*24+24)).resize((130,130),0)
+            im.paste(t,(cx-65,367),t)
+    return im
+
+
+if __name__=='__main__':
+    b=draw()
+    save(b,'Cluster')
+    o=Image.new('RGB',(2170,1090),(255,0,255))
+    o.paste(preview(b,1,1,'0'),(0,0))
+    o.paste(preview(b,.62,.38),(1090,0))
+    o.paste(preview(b,.2,.15,'128',1),(0,550))
+    o.paste(preview(b,.75,.5,'86'),(1090,550))
+    o.save(output_folder()/'Cluster preview.png')

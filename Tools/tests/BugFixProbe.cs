@@ -1,0 +1,465 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.UI;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
+
+[DefaultExecutionOrder(10000)] // Part A: pedals, window resize, music and engine sound. Part B: steering, fuel, damage, spawning, score.
+public class BugFixProbe : Probe
+{
+    Transform watch; float drawn; void LateUpdate()
+    {
+        if (watch)
+            drawn = Mathf.DeltaAngle(0, watch.eulerAngles.x);
+    }
+
+    IEnumerator Mouse_(Mouse m, Vector2 p, bool down)
+    {
+        InputSystem.QueueStateEvent(m, new MouseState { position = p }.WithButton(MouseButton.Left, down));
+        yield return null;
+        yield return null;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void Init()
+    {
+        Launch<BugFixProbe>("AB");
+    }
+
+    static WaitForSecondsRealtime R(float s) => new WaitForSecondsRealtime(s);
+    PlayerController pc;
+    GlobalSettings g;
+    Gamepad pad;
+    Keyboard kb;
+    Touchscreen ts;
+
+    IEnumerator Shot(string n)
+    {
+        var c = FindFirstObjectByType<MainMenuUIController>().GetComponentInParent<Canvas>().rootCanvas;
+        var cam = Camera.main;
+        var rt = new RenderTexture(1080, 1920, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        var old = c.renderMode;
+        cam.targetTexture = rt;
+        c.renderMode = RenderMode.ScreenSpaceCamera;
+        c.worldCamera = cam;
+        c.planeDistance = 5;
+        yield return null;
+        yield return null;
+        cam.Render();
+        RenderTexture.active = rt;
+        var t = new Texture2D(1080, 1920, TextureFormat.RGB24, false);
+        t.ReadPixels(new Rect(0, 0, 1080, 1920), 0, 0);
+        SaveScreenshot(t, n);
+        RenderTexture.active = null;
+        cam.targetTexture = null;
+        c.renderMode = old;
+        yield return null;
+        yield return null;
+    }
+
+    int Lane => F<int>(pc, "lane");
+
+    IEnumerator Keys(params Key[] k)
+    {
+        InputSystem.QueueStateEvent(kb, new KeyboardState(k));
+        yield return Frames(4);
+    }
+
+    IEnumerator Stick(float x)
+    {
+        InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = new Vector2(x, 0) });
+        yield return Frames(4);
+    }
+
+    IEnumerator Swipe(params Vector2[] d)
+    {
+        var p = new Vector2(500, 900);
+        InputSystem.QueueStateEvent(ts, new TouchState { touchId = 1, phase = TouchPhase.Began, position = p });
+        yield return null;
+        foreach (var v in d)
+        {
+            p += v;
+            InputSystem.QueueStateEvent(ts, new TouchState { touchId = 1, phase = TouchPhase.Moved, position = p, delta = v });
+            yield return null;
+        }
+        InputSystem.QueueStateEvent(ts, new TouchState { touchId = 1, phase = TouchPhase.Ended, position = p });
+        yield return Frames(4);
+    }
+
+    IEnumerator ToLane(int l)
+    {
+        yield return Frames(60);
+        while (Lane != l)
+            Call(pc, "Move", Math.Sign(l - Lane));
+        yield return Frames(70);
+    }
+
+    void Find()
+    {
+        pc = FindFirstObjectByType<PlayerController>();
+        g = F<GlobalSettings>(pc, "global");
+    }
+
+    IEnumerator Fresh(bool god, bool spawner)
+    {
+        g.StartGame();
+        yield return null;
+        yield return null;
+        Find();
+        S(pc, "godMode", god);
+        FindFirstObjectByType<ObstacleSpawnerController>().enabled = true;
+        if (!spawner)
+            Destroy(FindFirstObjectByType<ObstacleSpawnerController>().gameObject);
+        yield return null;
+    }
+
+    GameObject Spawn(string n, float x, float y, bool moving)
+    {
+        var o = Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/" + n + ".prefab"));
+        o.GetComponent<ObstacleController>().enabled = moving;
+        o.transform.position = new Vector3(x, y, 0);
+        Physics2D.SyncTransforms();
+        return o;
+    }
+
+    IEnumerator Start()
+    {
+        if (SessionState.GetInt("probe", 0) == 2)
+        {
+            yield return null;
+            Find();
+            Check("Editor: new play session starts running after an earlier game over", g.IsRunning(), "running=" + g.IsRunning());
+            SessionState.SetInt("probe", 0);
+            Done();
+            yield break;
+        }
+        RemoveRealDevices();
+        if (Part == "A")
+        {
+            Time.timeScale = 6;
+            var all = FindObjectsByType<ButtonController>(FindObjectsSortMode.None);
+            float t0 = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - t0 < 12 && all.Any(b => Mathf.Abs(Mathf.DeltaAngle(0, b.transform.eulerAngles.x)) > .1f))
+                yield return null;
+            yield return R(.4f);
+            Console.WriteLine($"PROBE info intro took {Time.time:F1} s");
+        }
+        Time.timeScale = 1;
+        yield return R(.1f);
+        var ui = FindFirstObjectByType<MainMenuUIController>();
+        g = F<GlobalSettings>(ui, "global");
+        var music = F<AudioController>(ui, "backgroundMusic");
+        var ms = music.GetComponent<AudioSource>();
+        Console.WriteLine($"PROBE info screen {Screen.width}x{Screen.height} refresh {Screen.currentResolution.refreshRateRatio.value} cap {Application.targetFrameRate} audio {AudioSettings.outputSampleRate}");
+        if (Part == "A")
+        {
+            // --- menu
+            var pedal = FindObjectsByType<ButtonController>(FindObjectsSortMode.None)[0];
+            Console.WriteLine($"PROBE info pedal {pedal.name} at rest {pedal.transform.eulerAngles} state {pedal.GetComponent<Animator>().GetCurrentAnimatorClipInfo(0).Select(x => x.clip.name).FirstOrDefault()} {pedal.GetComponent<Animator>().GetCurrentAnimatorStateInfo(0).normalizedTime:F1}");
+            pedal.AnimateClick();
+            yield return R(.8f);
+            Console.WriteLine("PROBE info pedal pressed " + pedal.transform.eulerAngles);
+            Check("pedal animation ends after press", F<float>(pedal, "rotationX") == -45f);
+            pedal.AnimateRelease();
+            yield return R(.8f);
+            Check("pedal animation ends after release", F<float>(pedal, "rotationX") == 0f && Mathf.Abs(Mathf.DeltaAngle(0, pedal.transform.eulerAngles.x)) < .01f, pedal.transform.eulerAngles.x);
+            {
+                var set = FindFirstObjectByType<SettingsMenuController>(FindObjectsInactive.Include);
+                var b = FindObjectsByType<ButtonController>(FindObjectsSortMode.None).First(x => x.CompareTag("Settings Button"));
+                watch = b.transform;
+                var m = InputSystem.AddDevice<Mouse>();
+                var w = new Vector3[4];
+                ((RectTransform) b.transform).GetWorldCorners(w);
+                var mid = (Vector2) (w[0] + w[2]) / 2;
+                var high = new Vector2(mid.x, w[2].y - 8);
+                yield return Mouse_(m, mid, false);
+                yield return Mouse_(m, mid, true);
+                yield return R(.5f);
+                Check("pedal is drawn tilted while pressed", Mathf.Abs(drawn + 45) < 1, $"drawn {drawn:F1}, want -45");
+                yield return Mouse_(m, mid, false);
+                yield return R(.6f);
+                Check("pedal comes back when released", Mathf.Abs(drawn) < .2f && set.gameObject.activeSelf, $"drawn {drawn:F1} settings open {set.gameObject.activeSelf}");
+                set.Close();
+                yield return R(.2f);
+                foreach (var hold in new[] { .02f, .1f, .5f })
+                {
+                    yield return Mouse_(m, high, false);
+                    yield return Mouse_(m, high, true);
+                    yield return R(hold);
+                    yield return Mouse_(m, high, false);
+                    yield return null;
+                    Check($"click on the upper edge of the pedal works, held {hold} s", set.gameObject.activeSelf, $"drawn {drawn:F1}");
+                    set.Close();
+                    yield return R(.6f);
+                }
+                yield return Mouse_(m, mid, true);
+                yield return R(.3f);
+                yield return Mouse_(m, new Vector2(mid.x, 1700), true);
+                yield return R(.5f);
+                float off = drawn;
+                yield return Mouse_(m, new Vector2(mid.x, 1700), false);
+                yield return null;
+                Check("dragging off the pedal cancels", Mathf.Abs(off) < .2f && !set.gameObject.activeSelf, $"drawn {off:F1} open {set.gameObject.activeSelf}");
+                InputSystem.RemoveDevice(m);
+                watch = null;
+                b.AnimateClick();
+                yield return R(.5f);
+                yield return Shot("pressed");
+                b.AnimateRelease();
+                yield return R(.5f);
+            }
+            PlayModeWindow.SetCustomRenderingResolution(1080, 2400, "probe");
+            yield return R(.3f);
+            {
+                var c = F<RectTransform>(ui, "controls");
+                float want = -((RectTransform) ui.transform).rect.height / 2 + 540;
+                Check("menu follows a window resize", Mathf.Abs(c.anchoredPosition.y - want) < 1 && Mathf.Abs(Camera.main.orthographicSize - 18.75f) < .01f, $"screen {Screen.width}x{Screen.height} pedals y={c.anchoredPosition.y} want {want}, camera {Camera.main.orthographicSize} want 18.75");
+            }
+            PlayModeWindow.SetCustomRenderingResolution(1080, 1920, "probe");
+            yield return R(.2f);
+            // --- music
+            g.StartGame();
+            yield return R(.4f);
+            music.Play();
+            yield return R(1.4f);
+            Check("music loop during the start fade ends at ingame volume", Mathf.Abs(ms.volume - .1f) < .001f, ms.volume);
+            Find();
+            S(pc, "godMode", true);
+            ms.time = ms.clip.length - .6f;
+            yield return R(2.2f);
+            Check("music restarts when the track ended early (background tab)", ms.isPlaying && Mathf.Abs(ms.volume - .1f) < .001f, $"playing={ms.isPlaying} time={ms.time:F1} vol={ms.volume}");
+            ms.time = 30;
+            if (!ms.isPlaying)
+                ms.Play();
+            yield return R(.3f);
+            var car = FindFirstObjectByType<CarSoundController>();
+            var cs = car.GetComponents<AudioSource>();
+            var cfg = AudioSettings.GetConfiguration();
+            cfg.dspBufferSize = cfg.dspBufferSize == 512 ? 1024 : 512;
+            AudioSettings.Reset(cfg);
+            yield return R(1.5f);
+            Check("music goes on where it was after a device change", ms.time > 30 && ms.time < 34, $"{ms.time:F1}");
+            Check("music survives an audio device change", ms.isPlaying && Mathf.Abs(ms.volume - .1f) < .001f, $"playing={ms.isPlaying} time={ms.time:F1} vol={ms.volume:F2}");
+            Check("engine survives an audio device change", cs.Any(s => s.isPlaying && s.volume > .5f), string.Join(" ", cs.Select(s => s.isPlaying + "/" + s.volume)));
+            // --- engine sound
+            yield return Fresh(true, false);
+            car = FindFirstObjectByType<CarSoundController>();
+            cs = car.GetComponents<AudioSource>();
+            yield return R(.8f);
+            Check("engine runs while driving", cs.Any(s => s.isPlaying && s.volume == 1));
+            float pitch = cs[0].pitch;
+            g.EndGame();
+            yield return R(1f);
+            Check("engine is silent after game over", cs.All(s => !s.isPlaying || s.volume == 0), string.Join(" ", cs.Select(s => $"{s.isPlaying}/{s.volume}")) + $" pitch {pitch:F2}->{cs[0].pitch:F2}");
+            Call(car, "RevTo", 2f, 1f);
+            Call(car, "RevTo", 2f, 1f);
+            Check("engine rev change after game over does not freeze", true);
+        }
+        if (Part == "B")
+        {
+            // --- steering, fixed 60 fps
+            Time.captureFramerate = 60;
+            yield return Fresh(true, false);
+            pad = InputSystem.AddDevice<Gamepad>();
+            kb = InputSystem.AddDevice<Keyboard>();
+            ts = InputSystem.AddDevice<Touchscreen>();
+            yield return Frames(5);
+            yield return Keys(Key.D);
+            int a = Lane;
+            yield return Frames(30);
+            int b = Lane;
+            yield return Keys();
+            yield return Keys(Key.A);
+            int c1 = Lane;
+            yield return Keys();
+            Check("keyboard: one lane per press", a == 1 && b == 1 && c1 == 0, $"{a} {b} {c1}");
+            yield return Keys(Key.LeftArrow);
+            a = Lane;
+            yield return Keys(Key.LeftArrow, Key.RightArrow);
+            yield return Keys(Key.RightArrow);
+            b = Lane;
+            yield return Keys();
+            Check("keyboard: rolling from left to right", a == -1 && b == 0, $"{a} {b}");
+            yield return ToLane(0);
+            yield return Keys(Key.W);
+            yield return Keys(Key.W, Key.D);
+            a = Lane;
+            yield return Keys();
+            Check("keyboard: steering while W or Up is held", a == 1, a);
+            yield return ToLane(0);
+            yield return Stick(1);
+            a = Lane;
+            yield return Stick(0);
+            yield return Stick(-1);
+            b = Lane;
+            yield return Stick(0);
+            yield return Stick(-1);
+            c1 = Lane;
+            yield return Stick(0);
+            Check("gamepad steers more than once", a == 1 && b == 0 && c1 == -1, $"{a} {b} {c1}");
+            yield return ToLane(0);
+            yield return Stick(.3f);
+            a = Lane;
+            yield return Stick(0);
+            Check("gamepad ignores a light touch of the stick", a == 0, a);
+            yield return ToLane(0);
+            yield return Swipe(new Vector2(2, 0));
+            a = Lane;
+            Check("touch: tap with 2 px of jitter does not steer", a == 0, a);
+            yield return ToLane(0);
+            yield return Swipe(new Vector2(-1, 0), new Vector2(30, 2), new Vector2(60, 3), new Vector2(60, 0));
+            a = Lane;
+            Check("touch: swipe right with 1 px jitter to the left goes right", a == 1, a);
+            yield return ToLane(0);
+            yield return Swipe(new Vector2(3, 60), new Vector2(3, 80), new Vector2(2, 60));
+            a = Lane;
+            Check("touch: vertical swipe does not steer", a == 0, a);
+            yield return ToLane(0);
+            yield return Swipe(new Vector2(60, 0), new Vector2(80, 0), new Vector2(80, 0), new Vector2(80, 0));
+            a = Lane;
+            yield return Swipe(new Vector2(-60, 0), new Vector2(-80, 0));
+            b = Lane;
+            yield return Swipe(new Vector2(-90, 0));
+            c1 = Lane;
+            Check("touch: one lane per swipe, fast flick works", a == 1 && b == 0 && c1 == -1, $"{a} {b} {c1}");
+            yield return ToLane(0);
+            {
+                var q = new Vector2(500, 900);
+                void E(TouchPhase ph, float dx)
+                {
+                    q.x += dx;
+                    InputSystem.QueueStateEvent(ts, new TouchState { touchId = 1, phase = ph, position = q, delta = new Vector2(dx, 0) });
+                }
+                E(TouchPhase.Began, 0);
+                yield return null;
+                E(TouchPhase.Moved, 90);
+                yield return null;
+                E(TouchPhase.Ended, 0);
+                yield return null;
+                E(TouchPhase.Began, 0);
+                yield return null;
+                E(TouchPhase.Moved, -90);
+                yield return null;
+                E(TouchPhase.Ended, 0);
+                yield return Frames(4);
+                Check("touch: second swipe in the very next frame counts", Lane == 0, Lane);
+            }
+            // --- lane slide leaves no offset
+            yield return ToLane(0);
+            var tr = ((Component) pc).transform;
+            var lp = tr.localPosition;
+            var rnd = new System.Random(3);
+            for (int i = 0; i < 40; i++)
+            {
+                Call(pc, "Move", rnd.Next(2) * 2 - 1);
+                yield return Frames(rnd.Next(2, 25));
+            }
+            yield return Frames(80);
+            Check("car sits exactly in its lane after 40 quick changes", Vector3.Distance(lp, tr.localPosition) < .01f && Mathf.Abs(Mathf.DeltaAngle(0, tr.eulerAngles.z)) < .1f, $"offset {Vector3.Distance(lp, tr.localPosition):F4} angle {Mathf.DeltaAngle(0, tr.eulerAngles.z):F2}");
+            // --- fuel
+            yield return Fresh(false, false);
+            int f0 = F<int>(pc, "fuel");
+            yield return Frames(300);
+            int f1 = F<int>(pc, "fuel");
+            Check("fuel lasts 25 s (20 units in 5 s)", Mathf.Abs(f0 - f1 - 20) <= 1, f0 - f1);
+            Call(pc, "Move", 1);
+            Call(pc, "Move", 1);
+            f0 = F<int>(pc, "fuel");
+            yield return Frames(120);
+            f1 = F<int>(pc, "fuel");
+            Check("emergency lane burns 8x (64 units in 2 s)", Mathf.Abs(f0 - f1 - 64) <= 1, f0 - f1);
+            // --- damage
+            yield return Fresh(false, false);
+            var col = pc.GetComponent<PolygonCollider2D>();
+            float top = col.bounds.max.y;
+            var ob = Spawn("obstacle 3", 0, top + 1.6f, true);
+            int guard = 0;
+            while (F<int>(pc, "health") == 100 && guard++ < 60)
+                yield return null;
+            Call(pc, "Move", 1);
+            yield return Frames(11);
+            Call(pc, "Move", -1);
+            yield return Frames(40);
+            Check("dodging and returning: same obstacle hits once", F<int>(pc, "health") == 80, "health " + F<int>(pc, "health"));
+            yield return Fresh(false, false);
+            g.EndGame();
+            int h0 = F<int>(pc, "health");
+            Spawn("obstacle 1", pc.transform.position.x, pc.transform.position.y, false);
+            yield return Frames(10);
+            Check("no damage after game over", F<int>(pc, "health") == h0, "health " + F<int>(pc, "health"));
+            yield return Fresh(false, false);
+            S(pc, "fuel", 40);
+            Spawn("fuel can", pc.transform.position.x, pc.transform.position.y, false);
+            yield return Frames(4);
+            Check("fuel can still refills", F<int>(pc, "fuel") >= 99, F<int>(pc, "fuel"));
+            {
+                S(pc, "fuel", 40);
+                S(pc, "burnedFuel", 0f);
+                var u = F<UIController>(pc, "canvasUI");
+                u.UpdateFuel(40);
+                var shown = u.GetType().GetFields(P).Where(f => f.Name.ToLower().Contains("fuel") && f.FieldType != typeof(GameObject)).ToArray();
+                string B() => string.Join(" ", shown.Select(f => f.Name + "=" + f.GetValue(u)));
+                string b0 = B();
+                Spawn("fuel can", pc.transform.position.x, pc.transform.position.y, false);
+                int n = 0;
+                while (F<int>(pc, "fuel") == 40 && n++ < 10)
+                    yield return null;
+                Check("fuel gauge follows the pickup at once", B() != b0 && F<int>(pc, "fuel") == 100, b0 + " -> " + B());
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                Spawn("obstacle 1", pc.transform.position.x, pc.transform.position.y, false);
+                yield return Frames(4);
+            }
+            Check("two potholes end the game", !g.IsRunning() && F<int>(pc, "health") <= 0, F<int>(pc, "health"));
+            // --- spawning and score
+            PlayModeWindow.SetCustomRenderingResolution(540, 960, "probe");
+            yield return Frames(3);
+            yield return Fresh(true, true);
+            var seen = new HashSet<ObstacleController>();
+            float worst = 0;
+            int waves = 0;
+            for (int i = 0; i < 480; i++)
+            {
+                foreach (var o in FindObjectsByType<ObstacleController>(FindObjectsSortMode.None))
+                    if (seen.Add(o))
+                    {
+                        waves++;
+                        worst = Mathf.Max(worst, Camera.main.orthographicSize - o.GetComponent<SpriteRenderer>().bounds.min.y);
+                    }
+                yield return null;
+            }
+            Check("obstacles enter from outside the screen", worst < .3f, $"visible on first frame: {worst:F2} units, {seen.Count} objects");
+            var score = FindFirstObjectByType<ScoreUIController>();
+            var dg = score.GetComponentsInChildren<Image>();
+            Check("score digits scale with the screen", dg.Length > 0 && dg.All(d => Mathf.Abs(d.transform.localScale.x - 1) < .001f), $"screen {Screen.width}x{Screen.height} digit scale {(dg.Length > 0 ? dg[0].transform.localScale.x : 0):F2}");
+            {
+                var u = FindFirstObjectByType<UIController>();
+                int pts = int.Parse(F<TMPro.TextMeshProUGUI>(u, "scoreText").text);
+                Check("score counts one per passed wave", pts >= 5 && pts <= 7, $"{pts} points in 8 s");
+            }
+            PlayModeWindow.SetCustomRenderingResolution(1080, 2400, "probe");
+            yield return Frames(6);
+            {
+                var u = FindFirstObjectByType<UIController>();
+                var c = F<GameObject>(u, "cluster").GetComponent<RectTransform>();
+                float want = -((RectTransform) u.transform).rect.height / 2 + 270;
+                Check("game follows a window resize", Mathf.Abs(c.anchoredPosition.y - want) < 1 && Mathf.Abs(Camera.main.orthographicSize - 18.75f) < .01f, $"screen {Screen.width}x{Screen.height} cluster y={c.anchoredPosition.y} want {want}, camera {Camera.main.orthographicSize} want 18.75");
+            }
+            Time.captureFramerate = 0;
+            foreach (var d in new InputDevice[] { pad, kb, ts })
+                InputSystem.RemoveDevice(d);
+        }
+        g.EndGame();
+        yield return R(.2f); // ProbeStart starts a second play session, see the beginning of this method
+        SessionState.SetInt("probe", 2);
+        EditorApplication.isPlaying = false;
+    }
+}
+#endif
