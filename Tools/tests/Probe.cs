@@ -25,8 +25,7 @@ public abstract class Probe : MonoBehaviour
         AudioListener.volume = 0;
         Application.logMessageReceived += (message, stack, type) =>
         {
-            // connection.state_change: the AI Assistant package, when two Editors run at the same time
-            if (type == LogType.Log || type == LogType.Warning || message.Contains("connection.state_change"))
+            if (type == LogType.Log || type == LogType.Warning)
                 return;
             // the Editor's own errors, for example of its search index in a fresh copy
             if (stack.Contains("UnityEditor.") && !stack.Contains("Assets/"))
