@@ -18,7 +18,7 @@ public static class ProbeStart
 
         PlayerPrefs.DeleteAll();
         SessionState.SetInt("probe", 1);
-        bool startsInMenu = "ABS".Contains(Environment.GetEnvironmentVariable("PROBE_PART"));
+        bool startsInMenu = "ABSM".Contains(Environment.GetEnvironmentVariable("PROBE_PART"));
         Enter(startsInMenu ? "MainMenu" : "GameScene");
     }
 

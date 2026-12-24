@@ -63,7 +63,7 @@ public class PlayerController : MonoBehaviour
             fuelTime = 0.25f;
 
         if (!godMode)
-            burnedFuel += Time.deltaTime / fuelTime;
+            burnedFuel += Time.deltaTime * global.GetSpeedFactor() / fuelTime;
 
         if (burnedFuel >= 1f)
         {
@@ -270,6 +270,9 @@ public class PlayerController : MonoBehaviour
                 Destroy(collision.gameObject);
                 break;
         }
+
+        if (obstacle != "" && global.EndsWithFirstHit())
+            health = 0;
 
         canvasUI.UpdateHealth(health);
 

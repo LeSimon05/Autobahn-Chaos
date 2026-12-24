@@ -15,6 +15,7 @@ public class UIController : MonoBehaviour
     [SerializeField] private Image fuelBar;
     [SerializeField] private Animator fuelIconAnimator;
     [SerializeField] private GameObject scoreUI;
+    [SerializeField] private GameObject speedUnit;
     [SerializeField] private DeathScreenController deathScreen;
     private ScoreUIController scoreUIController;
     private float smoothTime = 0.2f;
@@ -27,8 +28,10 @@ public class UIController : MonoBehaviour
 
     void Start()
     {
-        scoreText.text = "0";
+        scoreText.text = global.GetStartScore().ToString();
         scoreUIController = scoreUI.GetComponent<ScoreUIController>();
+        scoreUIController.UpdateScore(global.GetStartScore());
+        speedUnit.SetActive(global.HasNoSpeedLimit());
         if (debugMode)
         {
             healthText.gameObject.SetActive(true);

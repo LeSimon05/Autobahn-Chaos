@@ -6,7 +6,8 @@
     A  pedals, window resize, music, engine sound      D  death screen, restart, menu
     B  steering, fuel, damage, spawning, score         H  hover and click on its buttons
     C  health and fuel bar of the cluster              X  nothing stays marked on the next death screen
-    S  settings menu and volumes
+    S  settings menu and volumes                       T  modes Kein Tempolimit and Vollgas
+    M  menu layout, mode sign, keyboard start
 
 The project itself is only read, so its Editor can stay open. Three copies run at the same time. Each one
 has its own product name, because the tests delete all PlayerPrefs. Logs and screenshots stay in the
@@ -25,7 +26,7 @@ from threading import Lock, Thread
 
 ROOT = Path(__file__).resolve().parents[2]
 TESTS = Path(__file__).resolve().parent
-PARTS = 'CASDBHX'  # the longest ones first
+PARTS = 'CASTMDBHX'  # the longest ones first
 COPIES = 3
 VERSION = re.search(r'm_EditorVersion: (\S+)', (ROOT / 'ProjectSettings/ProjectVersion.txt').read_text())[1]
 UNITY = os.environ.get('UNITY', f'/Applications/Unity/Hub/Editor/{VERSION}/Unity.app/Contents/MacOS/Unity')
@@ -38,6 +39,8 @@ def make_copy(folder, product):
     for name in ('Assets', 'Packages', 'ProjectSettings', 'Library'):
         if (ROOT / name).exists():
             subprocess.run(['cp', '-Rc', str(ROOT / name), str(folder / name)], check=True)
+    # otherwise the copy kills the compile helper of the Unity Editor that has the real project open
+    (folder / 'Library/ilpp.pid').unlink(missing_ok=True)
 
     settings = folder / 'ProjectSettings/ProjectSettings.asset'
     text, count = re.subn(r'(?m)^  productName: .*$', f'  productName: {product}', settings.read_text())

@@ -1,11 +1,26 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+// Keep the order: the saved setting and the keys of the best scores depend on it
+public enum GameMode
+{
+    Classic,
+    [InspectorName("Kein Tempolimit")] KeinTempolimit,
+    Vollgas
+}
+
 [CreateAssetMenu(fileName = "GlobalSettings", menuName = "ScriptableObjects/GlobalSettings", order = 1)]
 public class GlobalSettings : ScriptableObject
 {
     [SerializeField]
     private float speed = 5f;
+    [SerializeField, Tooltip("Selected until the player taps the sign in the menu.\nClassic: constant speed\nKein Tempolimit: every passed wave makes the car 1 km/h faster\nVollgas: the same with a faster start, but the first hit ends the run")]
+    private GameMode mode = GameMode.Classic;
+    [System.NonSerialized] private GameMode? chosenMode; // separate, otherwise the Editor would keep the choice in the asset
+    private const int normalKmh = 130; // what the normal speed stands for
+    private const int vollgasStartKmh = 150;
+    private const int singleLaneChangeKmh = 150; // from here on two lane changes between two waves would be too much
+    [System.NonSerialized] private int kmh = normalKmh;
     private float mapWidth = 16.875f;
     private float laneWidth = 3.25f;
     [System.NonSerialized] private bool running = true; // otherwise the Editor keeps a game over for the next play session
@@ -13,7 +28,8 @@ public class GlobalSettings : ScriptableObject
     private AudioController backgroundMusic;
     private float musicVolume = 1f;
     private float carVolume = 1f;
-    private int bestScore;
+    private static readonly string[] bestScoreKeys = { "BestScore", "BestKmh", "BestKmhVollgas" }; // one per mode
+    private int[] bestScores = { 0, normalKmh, vollgasStartKmh };
 
     private void OnEnable()
     {
@@ -22,12 +38,72 @@ public class GlobalSettings : ScriptableObject
 
         musicVolume = PlayerPrefs.GetFloat("MusicVolume", 1f);
         carVolume = PlayerPrefs.GetFloat("CarVolume", 1f);
-        bestScore = PlayerPrefs.GetInt("BestScore", 0);
+        for (int i = 0; i < bestScoreKeys.Length; i++)
+            bestScores[i] = PlayerPrefs.GetInt(bestScoreKeys[i], GetStartScore((GameMode) i));
     }
 
     public float GetSpeed()
     {
-        return speed;
+        return speed * GetSpeedFactor();
+    }
+
+    // 1 at normal speed. Whatever depends on the driven distance instead of the time is multiplied by it.
+    public float GetSpeedFactor()
+    {
+        return kmh / (float) normalKmh;
+    }
+
+    public GameMode GetMode()
+    {
+        return chosenMode ?? mode;
+    }
+
+    public void SelectNextMode()
+    {
+        chosenMode = (GameMode) (((int) GetMode() + 1) % bestScoreKeys.Length);
+    }
+
+    // for a new run, also if GameScene is started directly
+    public void ResetSpeed()
+    {
+        kmh = GetStartKmh(GetMode());
+    }
+
+    public void CountPassedWave()
+    {
+        if (HasNoSpeedLimit())
+            kmh++;
+    }
+
+    public bool HasNoSpeedLimit()
+    {
+        return GetMode() != GameMode.Classic;
+    }
+
+    public bool EndsWithFirstHit()
+    {
+        return GetMode() == GameMode.Vollgas;
+    }
+
+    public bool AllowsDoubleLaneChange()
+    {
+        return kmh < singleLaneChangeKmh;
+    }
+
+    // without a speed limit the score is the speed in km/h
+    public int GetStartScore()
+    {
+        return GetStartScore(GetMode());
+    }
+
+    private static int GetStartScore(GameMode mode)
+    {
+        return mode == GameMode.Classic ? 0 : GetStartKmh(mode);
+    }
+
+    private static int GetStartKmh(GameMode mode)
+    {
+        return mode == GameMode.Vollgas ? vollgasStartKmh : normalKmh;
     }
 
     public float GetMapWidth()
@@ -52,6 +128,7 @@ public class GlobalSettings : ScriptableObject
 
     public void OpenMenu()
     {
+        kmh = normalKmh; // the road in the menu uses the speed as well
         SceneManager.LoadScene("MainMenu");
     }
 
@@ -98,19 +175,19 @@ public class GlobalSettings : ScriptableObject
 
     public int GetBestScore()
     {
-        return bestScore;
+        return bestScores[(int) GetMode()];
     }
 
     // returns whether the score is a new best score
     public bool SubmitScore(int score)
     {
-        if (score <= bestScore)
+        if (score <= GetBestScore())
             return false;
 
-        bestScore = score;
+        bestScores[(int) GetMode()] = score;
         if (CanSave())
         {
-            PlayerPrefs.SetInt("BestScore", bestScore);
+            PlayerPrefs.SetInt(bestScoreKeys[(int) GetMode()], score);
             PlayerPrefs.Save();
         }
         return true;

@@ -6,13 +6,7 @@ public class ScoreUIController : MonoBehaviour
 {
     [SerializeField] private Sprite[] digitSprites;
 
-    private List<GameObject> digitObjects;
-
-    void Start()
-    {
-        digitObjects = new List<GameObject>();
-        UpdateScore(0);
-    }
+    private readonly List<GameObject> digitObjects = new List<GameObject>();
 
     public void UpdateScore(int score)
     {

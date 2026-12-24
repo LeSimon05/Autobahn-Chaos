@@ -2,6 +2,8 @@
 
 2D endless runner in pixel art. The player drives a BMW 3.0 CSL on the Autobahn, switches lanes to avoid obstacles and collects fuel cans. The run ends when health or fuel reaches 0.
 
+A sign in the menu selects one of three modes (`GameMode` in `GlobalSettings.cs`). Classic has a constant speed. Kein Tempolimit gets faster with every wave. Vollgas starts faster, and the first hit ends the run. In the two fast modes the score is the speed in km/h.
+
 - Unity `6000.3.11f1`, URP 2D, new Input System only, uGUI with TextMesh Pro, linear color space.
 - Targets: web build (embedded in a portfolio site, 9:16) and phones.
 - This repository is public. Keep local paths, personal data and links to private chats out of it.
@@ -21,7 +23,7 @@ Scenes: `MainMenu` (first in the build) and `GameScene`. All scripts are in `Ass
 
 | Script | Role |
 |---|---|
-| `GlobalSettings` | ScriptableObject shared by both scenes: speed, lane and map width, running state, volumes, best score, scene changes |
+| `GlobalSettings` | ScriptableObject shared by both scenes: game mode, speed, lane and map width, running state, volumes, best score of each mode, scene changes |
 | `PlayerController` | Steering, lane change animation, fuel, damage, end of the run |
 | `ObstacleSpawnerController`, `ObstacleController` | Spawn waves, count the score (one point per wave), move and remove obstacles |
 | `MapScrolling`, `CameraController` | Endless road, camera size fitted to the road width, vertical shake |
@@ -29,6 +31,7 @@ Scenes: `MainMenu` (first in the build) and `GameScene`. All scripts are in `Ass
 | `DeathScreenController`, `SignButton` | Autobahn sign after the run, its input lock and its two buttons |
 | `CarSoundController` | Engine sound with simulated gears, crossfades between two AudioSources |
 | `MainMenu/AudioController` | Background music with fades, survives the scene change |
+| `MainMenu/ModeSign` | Sign that shows the game mode, a click selects the next one |
 | `MainMenu/*` (others) | Pedal buttons, settings menu, chain of intro animations |
 
 Obstacle prefabs: `obstacle 1` is the pothole (Tier 1, most damage), `obstacle 2` the cone (Tier 3), `obstacle 3` the branch (Tier 2). The tag decides the damage and the text on the death screen.
@@ -36,9 +39,12 @@ Obstacle prefabs: `obstacle 1` is the pothole (Tier 1, most damage), `obstacle 2
 ## Traps
 
 - `GlobalSettings` keeps its values between scenes, and in the Editor also between play sessions. State of a single run needs `[System.NonSerialized]` or a reset.
+- `mode` in `GlobalSettings.asset` is the mode for a first visit, also in the build. The choice on the sign is kept apart in `chosenMode`, so playing does not change the asset.
+- The intro of the menu is a chain: `AnimationIdleBehaviour` on the last state of a controller sends `Start` to the next entries of `animators` in `MainMenuUIController`. The order of that list matters. `Background.controller` has two of these behaviours, because it starts both pedals and the mode sign.
+- The clip `Sign Flip` changes the text of the mode sign with an animation event (`UpdateTexts`), so without the event the sign keeps the old name.
 - `GetBackgroundMusic()` is null when `GameScene` is started directly.
 - The inactive `Score` text in the canvas is not leftover: `UIController` stores the score in it.
-- The Animator writes its values every frame. Code that changes an animated property has to do it in `LateUpdate` (see `ButtonController`).
+- The Animator writes its values every frame. Code that changes an animated property has to do it in `LateUpdate` (see `ButtonController`) or change a parent (`Logo Area` shrinks the logo on short screens).
 - The health and fuel bars are plain colored images that slide down behind `Foreground` (`Cluster.png`). The transparent windows in that texture mask them, so the texture and the bar positions belong together.
 - The road is exactly as wide as the screen. Anything that moves the camera sideways shows its edge.
 - White overlays look brighter than their alpha suggests, because Unity blends in linear color space.
@@ -46,7 +52,7 @@ Obstacle prefabs: `obstacle 1` is the pothole (Tier 1, most damage), `obstacle 2
 
 ## Testing a change
 
-The Unity Editor is usually open with this project and locks it, so do not start a second Unity on it. The play mode tests in `Tools/tests` run in throwaway copies instead (macOS, about 1.5 minutes for all parts):
+The Unity Editor is usually open with this project and locks it, so do not start a second Unity on it. The play mode tests in `Tools/tests` run in throwaway copies instead (macOS, about 2 minutes for all parts):
 
 ```bash
 python3 Tools/tests/run.py
@@ -94,7 +100,7 @@ They report whether the result is the same as the file in the project. Right now
 - M colors: `#81C4FF`, `#16588E`, `#E7222E`. The cluster uses stronger tones in the style of the BMW ID8 display on a plain black background, without gloss or carbon.
 - `map` has to repeat seamlessly from bottom to top. Do not put marks on the lanes that look like obstacles.
 - The font `Autobahn Pixel` has only one set of letters (lower case looks like upper case) and few special characters. Check that a new text has all its glyphs.
-- UI text is English. Only the headline on the death screen is German.
+- UI text is English. Only the headline on the death screen and the mode names Kein Tempolimit and Vollgas are German.
 - `mapOLD.png`, `map.xcf` and `Main Car.piskel` are source files of the author. Leave them as they are.
 
 ## Commits

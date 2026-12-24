@@ -28,6 +28,9 @@ public class SettingsMenuController : MonoBehaviour
     {
         global.SaveVolumes();
         gameObject.SetActive(false);
+
+        // the invisible back button would stay selected and swallow every key press
+        EventSystem.current.SetSelectedGameObject(null);
     }
 
     public void OnMusicVolumeChanged(float volume)

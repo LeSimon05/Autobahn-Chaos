@@ -16,15 +16,17 @@ public class ObstacleSpawnerController : MonoBehaviour
     private GameObject fuelCanPrefab;
 
     [SerializeField]
-    private float spawnTime = 1.0f;
+    private float spawnTime = 1.0f; // at normal speed
     private int currentObstacleLane;
     private int wavesSinceLastFuelCan;
     private int waveForFuelCan;
+    private List<int> openLanes = new List<int>(); // without an obstacle in the last wave, empty before the first one
 
     private Queue<GameObject> obstaclesPerWave;
 
     void Start()
     {
+        global.ResetSpeed();
         obstaclesPerWave = new Queue<GameObject>();
         canvasUI = canvas.GetComponent<UIController>();
         waveForFuelCan = Random.Range(3, 12);
@@ -42,6 +44,7 @@ public class ObstacleSpawnerController : MonoBehaviour
         {
             obstaclesPerWave.Dequeue();
             canvasUI.IncreaseScore();
+            global.CountPassedWave();
         }
     }
 
@@ -51,16 +54,24 @@ public class ObstacleSpawnerController : MonoBehaviour
         return obstacles[randomIndex];
     }
 
-    GameObject SpawnObstacle(GameObject obstaclePrefab)
+    int SelectRandomLane(int except)
+    {
+        int lane = except;
+        while (lane == except)
+             lane = (int) Random.Range(-1, 2);
+        return lane;
+    }
+
+    // whether every open lane of the last wave is at most one lane change away from an open lane of the next one
+    bool NeedsNoDoubleLaneChange(List<int> nextOpenLanes)
+    {
+        return openLanes.TrueForAll(from => nextOpenLanes.Exists(to => Mathf.Abs(to - from) <= 1));
+    }
+
+    GameObject SpawnObstacle(GameObject obstaclePrefab, int lane)
     {
         GameObject obstacle = Instantiate(obstaclePrefab) as GameObject;
-
-        int lane = currentObstacleLane;
-        while (lane == currentObstacleLane)
-             lane = (int) Random.Range(-1, 2);
-
         Vector2 cameraBounds = Camera.main.ScreenToWorldPoint(new Vector2(Screen.width, Screen.height));
-        currentObstacleLane = lane;
 
         // completely above the screen, otherwise its lower half would pop up in view
         float halfHeight = obstacle.GetComponent<SpriteRenderer>().bounds.extents.y;
@@ -68,28 +79,55 @@ public class ObstacleSpawnerController : MonoBehaviour
         return obstacle;
     }
 
-    void SpawnFuelCan() 
+    void SpawnFuelCan(int lane)
     {
         wavesSinceLastFuelCan = 0;
         waveForFuelCan = Random.Range(3, 12);
-        SpawnObstacle(fuelCanPrefab);
+        SpawnObstacle(fuelCanPrefab, lane);
+    }
+
+    void SpawnWave()
+    {
+        wavesSinceLastFuelCan++;
+        bool hasFuelCan = wavesSinceLastFuelCan == waveForFuelCan;
+
+        int firstLane, secondLane;
+        List<int> nextOpenLanes;
+        do
+        {
+            firstLane = SelectRandomLane(currentObstacleLane);
+            secondLane = SelectRandomLane(firstLane);
+            nextOpenLanes = new List<int> { -1, 0, 1 };
+            nextOpenLanes.Remove(firstLane);
+            if (!hasFuelCan)
+                nextOpenLanes.Remove(secondLane);
+        }
+        while (!global.AllowsDoubleLaneChange() && !NeedsNoDoubleLaneChange(nextOpenLanes));
+
+        currentObstacleLane = secondLane;
+        openLanes = nextOpenLanes;
+
+        obstaclesPerWave.Enqueue(SpawnObstacle(SelectRandomObstacle(), firstLane));
+        if (hasFuelCan)
+            SpawnFuelCan(secondLane);
+        else
+            SpawnObstacle(SelectRandomObstacle(), secondLane);
     }
 
     private IEnumerator ObstacleWave()
     {
+        float timeUntilWave = spawnTime;
         while(true)
         {
-            yield return new WaitForSeconds(spawnTime);
+            yield return null;
 
-            if (!global.IsRunning())
+            // runs faster at a higher speed, so the distance between the waves stays the same
+            timeUntilWave -= Time.deltaTime * global.GetSpeedFactor();
+            if (timeUntilWave > 0f || !global.IsRunning())
                 continue;
 
-            wavesSinceLastFuelCan++;
-            obstaclesPerWave.Enqueue(SpawnObstacle(SelectRandomObstacle()));
-            if (wavesSinceLastFuelCan == waveForFuelCan)
-                SpawnFuelCan();
-            else
-                SpawnObstacle(SelectRandomObstacle());
+            timeUntilWave += spawnTime;
+            SpawnWave();
         }
     }
 }

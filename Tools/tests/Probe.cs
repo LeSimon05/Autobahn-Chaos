@@ -39,6 +39,10 @@ public abstract class Probe : MonoBehaviour
         InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
         InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
 
+        // the other tests expect the mode Classic, no matter what is selected in the project
+        foreach (string guid in AssetDatabase.FindAssets("t:GlobalSettings"))
+            S(AssetDatabase.LoadAssetAtPath<GlobalSettings>(AssetDatabase.GUIDToAssetPath(guid)), "mode", GameMode.Classic);
+
         GameObject probe = new GameObject(typeof(T).Name);
         DontDestroyOnLoad(probe);
         probe.AddComponent<T>();

@@ -13,3 +13,4 @@ MonoBehaviour:
   m_Name: GlobalSettings
   m_EditorClassIdentifier: Assembly-CSharp::GlobalSettings
   speed: 15
+  mode: 1
