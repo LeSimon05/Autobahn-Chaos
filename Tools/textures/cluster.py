@@ -1,5 +1,8 @@
 """Draws "Cluster" in the style of the BMW ID8 display (200 x 100 cells, 5.4 pixels per cell).
 
+"Cluster Speed" is the same with a speed scale instead of the health scale, for the mode Vollgas. Its
+numbers belong to the range of the speed bar in UIController.
+
 The windows for the two bars stay transparent, the game moves the bars behind them. The script also
 writes "Cluster preview" with the bars at different levels.
 """
@@ -20,13 +23,26 @@ BLUE,BLUE2=(44,156,255),(32,128,222)
 RED,RED2=(255,44,62),(222,26,46)
 PAN,PAN2,LINE=(11,24,50),(9,19,40),(19,40,78)
 MST=[(26,72,128),(17,38,88),(88,20,44)]
+# first row of every number on the left side
+SPEEDS={6:'250',26:'225',48:'200',69:'175',89:'150'}
+GLYPHS={'0':'###/#.#/#.#/#.#/###','1':'.##/#.#/..#/..#/..#','2':'###/..#/###/#../###','5':'###/#../###/..#/###',
+        '7':'###/..#/..#/.#./.#.','S':'###/#../###/..#/###','P':'###/#.#/###/#../#..','E':'###/#../##./#../###',
+        'D':'##./#.#/#.#/#.#/##.'}
 
 
 def rows(col,left):
     return {j:[i for i in range(N) if (i<100)==left and s[j][i][:3]==col and s[j][i][3]] for j in range(M)}
 
 
-def draw(fine=True):
+def write(g,text,x,y):
+    for k,ch in enumerate(text):
+        for j,row in enumerate(GLYPHS[ch].split('/')):
+            for i,c in enumerate(row):
+                if c=='#':
+                    g[y+j][x+k*4+i]=WH+(255,)
+
+
+def draw(fine=True,speed=False):
     g=[[(0,0,0,255)]*N for _ in range(M)]
     # the bars are visible from row 8 to row 91
     o,n=rows(LB,True),rows(DB,True)
@@ -107,6 +123,19 @@ def draw(fine=True):
         for i in range(N):
             if s[j][i]==WH+(255,):
                 g[j-1 if 68<=j<=76 else j][i]=WH+(255,)
+    if speed:
+        white=lambda y,a,b:[(i,j) for j in range(y,y+5) for i in range(a,b) if g[j][i]==WH+(255,)]
+        for y,text in SPEEDS.items():
+            old_number=white(y,0,60)
+            # nothing of the old number may stay visible above or below the new one
+            assert {j for i,j in old_number}==set(range(y,y+5)) and not white(y-5,0,60) and not white(y+5,0,60),text
+            for i,j in old_number:
+                g[j][i]=(0,0,0,255)
+            write(g,text,max(i for i,j in old_number)+2-4*len(text),y)
+        old_word=white(9,60,100)
+        for i,j in old_word:
+            g[j][i]=(0,0,0,255)
+        write(g,'SPEED',min(i for i,j in old_word),9)
     im=Image.new('RGBA',(1080,540))
     for j in range(M):
         for i in range(N):
@@ -115,8 +144,9 @@ def draw(fine=True):
 
 
 # cluster with its bars, as the game shows it at the given health and fuel (0 to 1)
+# best: where the mark of the best speed sits (0 to 1)
 # the colors and the needle height repeat the values of the bars in GameScene
-def preview(f,hv,fv,score='47',icons=0,FB=(16,100,212),FR=(208,16,42),TB=(9,32,62),TR=(56,12,24),needle=11):
+def preview(f,hv,fv,score='47',icons=0,best=None,FB=(16,100,212),FR=(208,16,42),TB=(9,32,62),TR=(56,12,24),needle=11):
     im=Image.new('RGB',(1080,540))
     for v,cx,c,t in ((hv,215,FB,TB),(fv,865,FR,TR)):
         im.paste(t,(cx-125,42,cx+125,497))
@@ -124,6 +154,9 @@ def preview(f,hv,fv,score='47',icons=0,FB=(16,100,212),FR=(208,16,42),TB=(9,32,6
         if y<540:
             im.paste(c,(cx-125,y,cx+125,min(540,y+455)))
             im.paste(WH,(cx-125,y,cx+125,min(540,y+needle)))
+        if best is not None and cx<540:
+            y=42+round((1-best)*455)
+            im.paste(RED,(cx-125,y,cx+125,y+needle))
     im.paste(f,(0,0),f)
     n=Image.open(SPRITES/'numbers.png').convert('RGBA')
     tot=len(score)*60+(len(score)-1)*20
@@ -143,9 +176,13 @@ def preview(f,hv,fv,score='47',icons=0,FB=(16,100,212),FR=(208,16,42),TB=(9,32,6
 if __name__=='__main__':
     b=draw()
     save(b,'Cluster')
-    o=Image.new('RGB',(2170,1090),(255,0,255))
+    v=draw(speed=True)
+    save(v,'Cluster Speed')
+    o=Image.new('RGB',(2170,1640),(255,0,255))
     o.paste(preview(b,1,1,'0'),(0,0))
     o.paste(preview(b,.62,.38),(1090,0))
     o.paste(preview(b,.2,.15,'128',1),(0,550))
     o.paste(preview(b,.75,.5,'86'),(1090,550))
+    o.paste(preview(v,.35,.6,'185',best=.72),(0,1100))
+    o.paste(preview(v,.81,.4,'231',best=.72),(1090,1100))
     o.save(output_folder()/'Cluster preview.png')

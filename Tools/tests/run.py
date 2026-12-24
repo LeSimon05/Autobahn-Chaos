@@ -5,7 +5,7 @@
 
     A  pedals, window resize, music, engine sound      D  death screen, restart, menu
     B  steering, fuel, damage, spawning, score         H  hover and click on its buttons
-    C  health and fuel bar of the cluster              X  nothing stays marked on the next death screen
+    C  health, speed and fuel bar of the cluster       X  nothing stays marked on the next death screen
     S  settings menu and volumes                       T  modes Kein Tempolimit and Vollgas
     M  menu layout, mode sign, keyboard start
 

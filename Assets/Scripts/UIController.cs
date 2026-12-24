@@ -10,13 +10,17 @@ public class UIController : MonoBehaviour
     [SerializeField] private TextMeshProUGUI healthText;
     [SerializeField] private TextMeshProUGUI fuelText;
     [SerializeField] private TextMeshProUGUI scoreText;
-    [SerializeField] private Image healthBar;
+    [SerializeField] private Image healthBar; // shows the speed if the first hit ends the run
+    [SerializeField] private Image foreground;
+    [SerializeField] private Sprite speedForeground;
+    [SerializeField] private RectTransform bestMark;
     [SerializeField] private Animator healthIconAnimator;
     [SerializeField] private Image fuelBar;
     [SerializeField] private Animator fuelIconAnimator;
     [SerializeField] private GameObject scoreUI;
     [SerializeField] private GameObject speedUnit;
     [SerializeField] private DeathScreenController deathScreen;
+    private const int speedBarEnd = 250; // drawn into speedForeground, just like the start speed at the lower end
     private ScoreUIController scoreUIController;
     private float smoothTime = 0.2f;
     private float targetHealthY;
@@ -32,6 +36,8 @@ public class UIController : MonoBehaviour
         scoreUIController = scoreUI.GetComponent<ScoreUIController>();
         scoreUIController.UpdateScore(global.GetStartScore());
         speedUnit.SetActive(global.HasNoSpeedLimit());
+        if (global.EndsWithFirstHit())
+            ShowSpeedBar();
         if (debugMode)
         {
             healthText.gameObject.SetActive(true);
@@ -44,6 +50,24 @@ public class UIController : MonoBehaviour
         {
             global.GetBackgroundMusic().SetVolume(0.1f * global.GetMusicVolume(), 1f);
         }
+    }
+
+    private void ShowSpeedBar()
+    {
+        foreground.sprite = speedForeground;
+
+        // set at once, otherwise the full bar of the scene would drop at the start
+        targetHealthY = GetSpeedY(global.GetStartScore());
+        SetY(healthBar.rectTransform, targetHealthY);
+
+        // the best speed before this run, so a new best visibly passes the mark
+        bestMark.gameObject.SetActive(global.GetBestScore() > global.GetStartScore());
+        SetY(bestMark, GetSpeedY(global.GetBestScore()));
+    }
+
+    private float GetSpeedY(int kmh)
+    {
+        return GetBarY(Mathf.InverseLerp(global.GetStartScore(), speedBarEnd, kmh));
     }
 
     // called by Unity when the canvas changes its size
@@ -66,12 +90,24 @@ public class UIController : MonoBehaviour
     void setYSmoothly(RectTransform rect, float targetY, ref float velocity) {
         float currentY = rect.anchoredPosition.y;
         float newY = Mathf.SmoothDamp(currentY, targetY, ref velocity, smoothTime);
-        rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, newY);
+        SetY(rect, newY);
+    }
+
+    private static void SetY(RectTransform rect, float y)
+    {
+        rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, y);
+    }
+
+    // level: 0 empty, 1 full
+    private static float GetBarY(float level)
+    {
+        return Mathf.Lerp(-455, 0, level);
     }
 
     public void UpdateHealth(int health) {
         healthText.text = "Health: <br>" + health;
-        targetHealthY = Mathf.Lerp(-455, 0, Mathf.Clamp01(health / 100f));
+        if (!global.EndsWithFirstHit())
+            targetHealthY = GetBarY(health / 100f);
 
         if (health <= 25 && !healthIconPulsing)
         {
@@ -87,7 +123,7 @@ public class UIController : MonoBehaviour
 
     public void UpdateFuel(int fuel) {
         fuelText.text = "Fuel: <br>" + fuel;
-        targetFuelY = Mathf.Lerp(-455, 0, Mathf.Clamp01(fuel / 100f));
+        targetFuelY = GetBarY(fuel / 100f);
 
         if (fuel <= 25 && !fuelIconPulsing)
         {
@@ -110,5 +146,7 @@ public class UIController : MonoBehaviour
         int score = int.Parse(scoreText.text) + 1;
         scoreText.text = score.ToString();
         scoreUIController.UpdateScore(score);
+        if (global.EndsWithFirstHit())
+            targetHealthY = GetSpeedY(score); // stays where it is after the crash, because no more waves count
     }
 }

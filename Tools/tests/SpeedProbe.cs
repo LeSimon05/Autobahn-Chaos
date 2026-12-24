@@ -83,6 +83,12 @@ public class SpeedProbe : Probe
         yield return Frames(2);
     }
 
+    // the left bar: 0 empty, 1 full
+    float Level => 1 + F<Image>(ui, "healthBar").rectTransform.anchoredPosition.y / 455;
+    float TargetLevel => 1 + F<float>(ui, "targetHealthY") / 455;
+    bool HasSpeedScale => F<Image>(ui, "foreground").sprite == F<Sprite>(ui, "speedForeground");
+    RectTransform BestMark => F<RectTransform>(ui, "bestMark");
+
     static float Bottom(ObstacleController o) => o.GetComponent<SpriteRenderer>().bounds.min.y;
 
     IEnumerator Start()
@@ -99,6 +105,7 @@ public class SpeedProbe : Probe
         yield return Fresh(true, true);
         Check("normal mode starts with score 0", Score == "0" && Digits == "0", $"{Score} {Digits}");
         Check("normal mode shows no unit", !Unit.activeInHierarchy);
+        Check("normal mode has the health bar", !HasSpeedScale && !BestMark.gameObject.activeInHierarchy && Level == 1, Level);
         yield return Frames(360);
         Check("normal mode keeps its speed", g.GetSpeed() == 15f && g.GetSpeedFactor() == 1f && int.Parse(Score) >= 3, $"speed {g.GetSpeed()} score {Score}");
 
@@ -106,6 +113,7 @@ public class SpeedProbe : Probe
         S(g, "mode", GameMode.KeinTempolimit);
         yield return Fresh(true, true);
         Check("starts at 130 km/h with the normal speed", Score == "130" && Digits == "130" && g.GetSpeed() == 15f, $"{Score} {Digits} speed {g.GetSpeed()}");
+        Check("Kein Tempolimit has the health bar", !HasSpeedScale && !BestMark.gameObject.activeInHierarchy && Level == 1, Level);
         Check("unit below the digits", Unit.activeInHierarchy && Unit.GetComponent<TextMeshProUGUI>().text == "KM/H");
 
         float carTop = pc.GetComponent<PolygonCollider2D>().bounds.max.y;
@@ -218,9 +226,9 @@ public class SpeedProbe : Probe
             if (name == "fuel can")
                 Check(mode + ": fuel can still refills at 400 km/h", g.IsRunning() && health == 100 && fuel > 80, $"health {health} fuel {fuel}");
             else if (mode == GameMode.Vollgas)
-                Check($"{mode}: {name} ends the run with one hit at 400 km/h", !g.IsRunning() && health == 0, $"health {health}");
+                Check($"{mode}: {name} ends the run with one hit at 400 km/h", !g.IsRunning() && health == 0 && TargetLevel == 0, $"health {health} bar {TargetLevel}");
             else
-                Check($"{mode}: {name} costs {damage} health at 400 km/h", g.IsRunning() && health == 100 - damage, $"health {health}");
+                Check($"{mode}: {name} costs {damage} health at 400 km/h", g.IsRunning() && health == 100 - damage && Mathf.Abs(TargetLevel - health / 100f) < .001f, $"health {health} bar {TargetLevel}");
         }
 
         // --- Vollgas: end of the run and best scores
@@ -260,11 +268,26 @@ public class SpeedProbe : Probe
 
         yield return Fresh(true, true);
         Check("Vollgas starts at 150 km/h from the menu", Score == "150" && Digits == "150" && Mathf.Abs(g.GetSpeed() - 15f * 150 / 130) < .001f, $"{Score} {Digits} speed {g.GetSpeed()}");
-        yield return Frames(480);
+        Check("speed bar starts empty and without a mark", HasSpeedScale && Level < .001f && !BestMark.gameObject.activeInHierarchy, Level);
+        float behind = 0, before0 = Level, falls = 0;
+        IEnumerator Watch(int frames, bool untilCrash)
+        {
+            for (int i = 0; i < frames && (!untilCrash || g.IsRunning()); i++)
+            {
+                yield return null;
+                behind = Mathf.Max(behind, Mathf.Abs(Level - (Kmh - 150) / 100f));
+                falls = Mathf.Max(falls, before0 - Level);
+                before0 = Level;
+            }
+        }
+        yield return Watch(480, false);
         S(pc, "godMode", false);
-        for (int i = 0; i < 60 * 60 && g.IsRunning(); i++)
-            yield return null;
-        yield return Frames(120);
+        yield return Watch(60 * 60, true);
+        int crashed = Kmh;
+        yield return Watch(120, false);
+        Check("speed bar follows the speed", behind < .02f, behind);
+        Check("speed bar stays at the speed of the crash", !g.IsRunning() && Kmh == crashed && falls < .0001f && Mathf.Abs(Level - (crashed - 150) / 100f) < .001f, $"{crashed} km/h, bar {150 + Level * 100:F1}, fell by {falls}");
+        yield return Shot("crash_vollgas");
         var sign = FindFirstObjectByType<DeathScreenController>(FindObjectsInactive.Include);
         string text = F<TextMeshProUGUI>(sign, "scoreText").text, best = F<TextMeshProUGUI>(sign, "bestText").text;
         int end = Kmh;
@@ -275,6 +298,7 @@ public class SpeedProbe : Probe
         yield return Frames(3);
         Find();
         Check("retry starts at 150 km/h again", Score == "150" && Kmh == 150, $"{Score} speed {g.GetSpeed()}");
+        Check("after the retry the mark shows the new best speed", Level < .001f && BestMark.gameObject.activeInHierarchy && Mathf.Abs(BestMark.anchoredPosition.y / 455 + 1 - (end - 150) / 100f) < .001f, $"bar {Level}, mark {BestMark.anchoredPosition.y / 455 * 100 + 250:F1}, best {end}");
         S(g, "kmh", 250);
         g.OpenMenu();
         yield return Frames(3);

@@ -2,7 +2,7 @@
 
 2D endless runner in pixel art. The player drives a BMW 3.0 CSL on the Autobahn, switches lanes to avoid obstacles and collects fuel cans. The run ends when health or fuel reaches 0.
 
-A sign in the menu selects one of three modes (`GameMode` in `GlobalSettings.cs`). Classic has a constant speed. Kein Tempolimit gets faster with every wave. Vollgas starts faster, and the first hit ends the run. In the two fast modes the score is the speed in km/h.
+A sign in the menu selects one of three modes (`GameMode` in `GlobalSettings.cs`). Classic has a constant speed. Kein Tempolimit gets faster with every wave. Vollgas starts faster, and the first hit ends the run, so it has a speed bar instead of the health bar. In the two fast modes the score is the speed in km/h.
 
 - Unity `6000.3.11f1`, URP 2D, new Input System only, uGUI with TextMesh Pro, linear color space.
 - Targets: web build (embedded in a portfolio site, 9:16) and phones.
@@ -27,7 +27,7 @@ Scenes: `MainMenu` (first in the build) and `GameScene`. All scripts are in `Ass
 | `PlayerController` | Steering, lane change animation, fuel, damage, end of the run |
 | `ObstacleSpawnerController`, `ObstacleController` | Spawn waves, count the score (one point per wave), move and remove obstacles |
 | `MapScrolling`, `CameraController` | Endless road, camera size fitted to the road width, vertical shake |
-| `UIController`, `ScoreUIController` | Cluster: health bar, fuel bar, score digits |
+| `UIController`, `ScoreUIController` | Cluster: health bar (speed bar in Vollgas), fuel bar, score digits |
 | `DeathScreenController`, `SignButton` | Autobahn sign after the run, its input lock and its two buttons |
 | `CarSoundController` | Engine sound with simulated gears, crossfades between two AudioSources |
 | `MainMenu/AudioController` | Background music with fades, survives the scene change |
@@ -46,6 +46,7 @@ Obstacle prefabs: `obstacle 1` is the pothole (Tier 1, most damage), `obstacle 2
 - The inactive `Score` text in the canvas is not leftover: `UIController` stores the score in it.
 - The Animator writes its values every frame. Code that changes an animated property has to do it in `LateUpdate` (see `ButtonController`) or change a parent (`Logo Area` shrinks the logo on short screens).
 - The health and fuel bars are plain colored images that slide down behind `Foreground` (`Cluster.png`). The transparent windows in that texture mask them, so the texture and the bar positions belong together.
+- In Vollgas `UIController` swaps that texture for `Cluster Speed.png`, and `healthBar` shows the speed. The numbers 150 to 250 are drawn into the texture, so they have to match `vollgasStartKmh` in `GlobalSettings` and `speedBarEnd` in `UIController`.
 - The road is exactly as wide as the screen. Anything that moves the camera sideways shows its edge.
 - White overlays look brighter than their alpha suggests, because Unity blends in linear color space.
 - Unity stops all sounds when the audio device changes (headphones unplugged). Looping sounds have to restart themselves.
@@ -87,7 +88,7 @@ They report whether the result is the same as the file in the project. Right now
 | `Main Car` | 64 x 128 | 4 |
 | `fuel can`, `obstacle 1` to `3` | 64 x 64 | 4 |
 | `map` | 425 x 800 | 4 |
-| `Cluster` | 200 x 100 | 5.4 |
+| `Cluster`, `Cluster Speed` | 200 x 100 | 5.4 |
 | `Pedals` | 200 x 200 | 5.4 |
 | `Logo Background` | 200 x 150 | 5.4 |
 | `Logo Wheel` | 50 x 50 | 5.4 |
