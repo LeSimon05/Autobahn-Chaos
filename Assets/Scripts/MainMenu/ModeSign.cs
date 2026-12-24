@@ -11,8 +11,8 @@ public class ModeSign : MonoBehaviour
     [SerializeField] private Animator animator;
 
     // same order as in GameMode
-    private static readonly string[] names = { "CLASSIC", "KEIN\nTEMPO-\nLIMIT", "VOLLGAS" };
-    private static readonly string[] infos = { "STEADY PACE", "GETS FASTER", "ONE LIFE" };
+    private static readonly string[] names = { "CLASSIC", "KEIN\nTEMPOLIMIT", "VOLLGAS" };
+    private static readonly string[] infos = { "STEADY SPEED", "GETS FASTER", "ONE HIT ENDS IT" };
 
     void Start()
     {

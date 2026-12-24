@@ -154,7 +154,7 @@ public class MenuProbe : Probe
                 yield return Shot("intro_" + shot++);
         }
         Check("sign moves in together with the pedals", signStart > 0 && signEnd > signStart && Mathf.Abs(signStart - pedalStart) < .35f && Mathf.Abs(signEnd - pedalEnd) < .35f, $"sign {signStart:F2} to {signEnd:F2} s, pedals {pedalStart:F2} to {pedalEnd:F2} s");
-        Check("sign ends in its place", Mathf.Abs(SignX + 243f) < .1f && farthest < -220 && !changedEarly, $"x {SignX:F1}, farthest {farthest:F1}");
+        Check("sign ends in its place", Mathf.Abs(SignX + 297f) < .1f && farthest < -275 && !changedEarly, $"x {SignX:F1}, farthest {farthest:F1}");
 
         // flip
         yield return Flip("KEIN TEMPOLIMIT", "VOLLGAS", true);
@@ -198,7 +198,7 @@ public class MenuProbe : Probe
             yield return null;
             jump = Mathf.Max(jump, Mathf.Abs(SignX - last));
         }
-        Check("a tap while moving in does not disturb the movement", before < -400 && jump < 25 && Mathf.Abs(SignX + 243f) < .1f && Name == "CLASSIC", $"tapped at {before:F0}, largest step {jump:F1}, now {SignX:F1} {Name}");
+        Check("a tap while moving in does not disturb the movement", before < -400 && jump < 25 && Mathf.Abs(SignX + 297f) < .1f && Name == "CLASSIC", $"tapped at {before:F0}, largest step {jump:F1}, now {SignX:F1} {Name}");
         Time.captureFramerate = 0;
         S(g, "chosenMode", null);
     }
@@ -223,7 +223,7 @@ public class MenuProbe : Probe
         Check($"flip from {from} to {to}", old == from && Name == to && changedAt > 60 && Turn == 0 && moved < .1f && Hit(Box("Controls/Mode Sign").center) == "Mode Sign", $"{old} to {Name}, text changed at {changedAt:F0} degrees, {frames} frames, now {Turn}, moved {moved:F1}");
     }
 
-    string Name => At("Controls/Mode Sign/Plate/Name").GetComponent<TextMeshProUGUI>().text.Replace("-\n", "").Replace("\n", " ");
+    string Name => At("Controls/Mode Sign/Plate/Name").GetComponent<TextMeshProUGUI>().text.Replace("\n", " ");
     string Header => At("Controls/Mode Sign/Plate/Header").GetComponent<TextMeshProUGUI>().text;
 
     IEnumerator Start()
@@ -260,6 +260,7 @@ public class MenuProbe : Probe
             Check($"{height}: sign touches nothing", sign.xMin >= -540 && !sign.Overlaps(logo) && !sign.Overlaps(start) && !sign.Overlaps(settings) && !sign.Overlaps(car), $"sign {sign}, car {car}");
             float signCenter = Box("Controls/Mode Sign").center.x, pedalCenter = Box("Controls/SettingsButton").center.x;
             Check($"{height}: sign is centered above the settings pedal", Mathf.Abs(signCenter - pedalCenter) < .1f, $"{signCenter:F1} {pedalCenter:F1}");
+            Check($"{height}: pedals are completely on the screen", settings.xMin >= -540 && start.xMax <= 540 && Mathf.Abs(settings.xMin + start.xMax) < .1f, $"{settings.xMin:F0} to {start.xMax:F0}");
             var points = new[] { new Vector2(sign.xMin + 25, sign.yMin + 25), new Vector2(sign.xMax - 25, sign.yMax - 25), sign.center };
             Check($"{height}: whole sign can be clicked", points.All(p => Hit(p) == "Mode Sign"), string.Join(" ", points.Select(Hit)));
             Vector2 label = new Vector2(start.center.x + 100, start.yMax - 50);
