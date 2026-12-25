@@ -303,6 +303,9 @@ public class BugFixProbe : Probe
             }
             Check("Vollgas plays its own loop without fades", steady && cs[0].clip.name == "Engine Loop" && loops >= 5 && loops <= 8, $"{cs[0].clip.name}, {loops} loops");
             Check("Vollgas loop skips its first cycle, the web build can damage it", earliest / (float) cs[0].clip.frequency > .055f, $"sample {earliest} at {cs[0].clip.frequency} Hz");
+            // the quiet tones and the noise need a constant level too, otherwise a second engine seems to lift the foot
+            float low = Swing(cs[0].clip, 52, 8), second = Swing(cs[0].clip, 71, 6), noise = Swing(cs[0].clip, 890, 3);
+            Check("no part of the Vollgas loop gets louder and quieter", low < 1.5f && second < 1.5f && noise < 3.4f, $"{low:F1}, {second:F1} and {noise:F1} dB");
             g.EndGame();
             yield return R(1f);
             Check("engine of Vollgas is silent after game over", cs.All(s => !s.isPlaying || s.volume == 0));
@@ -507,6 +510,33 @@ public class BugFixProbe : Probe
         yield return R(.2f); // ProbeStart starts a second play session, see the beginning of this method
         SessionState.SetInt("probe", 2);
         EditorApplication.isPlaying = false;
+    }
+
+    // How much the level around one frequency changes while the clip loops, in dB
+    static float Swing(AudioClip clip, float hz, float q)
+    {
+        var data = new float[clip.samples * clip.channels];
+        clip.GetData(data, 0);
+        int start = (int) (.0569f * clip.frequency), length = clip.samples - start, window = (int) (.0563f * clip.frequency);
+        double angle = 2 * System.Math.PI * hz / clip.frequency, alpha = System.Math.Sin(angle) / (2 * q);
+        double b = alpha / (1 + alpha), a1 = -2 * System.Math.Cos(angle) / (1 + alpha), a2 = (1 - alpha) / (1 + alpha);
+        double x1 = 0, x2 = 0, y1 = 0, y2 = 0, sum = 0, lowest = double.MaxValue, highest = 0;
+        var power = new double[3 * length]; // the filter settles during the first round
+        for (int i = 0; i < power.Length; i++)
+        {
+            double x = 0;
+            for (int c = 0; c < clip.channels; c++)
+                x += data[(start + i % length) * clip.channels + c];
+            double y = b * (x - x2) - a1 * y1 - a2 * y2;
+            (x2, x1, y2, y1) = (x1, x, y1, y);
+            power[i] = y * y;
+            sum += power[i] - (i < window ? 0 : power[i - window]);
+            if (i < 2 * length)
+                continue;
+            lowest = System.Math.Min(lowest, sum);
+            highest = System.Math.Max(highest, sum);
+        }
+        return (float) (10 * System.Math.Log10(highest / lowest));
     }
 }
 #endif
