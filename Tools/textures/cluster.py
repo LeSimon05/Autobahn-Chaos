@@ -23,9 +23,11 @@ BLUE,BLUE2=(44,156,255),(32,128,222)
 RED,RED2=(255,44,62),(222,26,46)
 PAN,PAN2,LINE=(11,24,50),(9,19,40),(19,40,78)
 MST=[(26,72,128),(17,38,88),(88,20,44)]
-# first row of every number on the left side
-SPEEDS={6:'250',26:'225',48:'200',69:'175',89:'150'}
-GLYPHS={'0':'###/#.#/#.#/#.#/###','1':'.##/#.#/..#/..#/..#','2':'###/..#/###/#../###','5':'###/#../###/..#/###',
+# First row and last column of every number on the speed scale. It ends at 330 km/h like in the BMW M4 (G82 LCI),
+# which has marks at 270 and 210 as well.
+SPEEDS={6:('330',35),34:('270',13),62:('210',25),89:('150',39)}
+SPEED_START,SPEED_END=150,330
+GLYPHS={'0':'###/#.#/#.#/#.#/###','1':'.##/#.#/..#/..#/..#','2':'###/..#/###/#../###','3':'###/..#/###/..#/###','5':'###/#../###/..#/###',
         '7':'###/..#/..#/.#./.#.','S':'###/#../###/..#/###','P':'###/#.#/###/#../#..','E':'###/#../##./#../###',
         'D':'##./#.#/#.#/#.#/##.'}
 
@@ -76,11 +78,16 @@ def draw(fine=True,speed=False):
                 for i in range(min(p,q)+w,max(p,q)):
                     g[j][i]=c+(255,)
                     g[j][N-1-i]=d+(255,)
-    # marks at 75, 50 and 25 percent
+    # marks at 75, 50 and 25 percent, on the speed scale at two and one third
     for j in (29,50,71):
         for i in range(xo[j]+2,xo[j]+5):
-            g[j][i]=(176,216,255,255)
+            if not speed:
+                g[j][i]=(176,216,255,255)
             g[j][N-1-i]=(255,190,196,255)
+    if speed:
+        for j in (36,64):
+            for i in range(xo[j]+2,xo[j]+5):
+                g[j][i]=(176,216,255,255)
     # rails above and below
     for j in list(range(0,top))+list(range(bot+1,M)):
         for i in range(N):
@@ -125,13 +132,12 @@ def draw(fine=True,speed=False):
                 g[j-1 if 68<=j<=76 else j][i]=WH+(255,)
     if speed:
         white=lambda y,a,b:[(i,j) for j in range(y,y+5) for i in range(a,b) if g[j][i]==WH+(255,)]
-        for y,text in SPEEDS.items():
-            old_number=white(y,0,60)
-            # nothing of the old number may stay visible above or below the new one
-            assert {j for i,j in old_number}==set(range(y,y+5)) and not white(y-5,0,60) and not white(y+5,0,60),text
-            for i,j in old_number:
+        for y in (6,26,48,69,89):  # the health scale
+            for i,j in white(y,0,60):
                 g[j][i]=(0,0,0,255)
-            write(g,text,max(i for i,j in old_number)+2-4*len(text),y)
+        assert not any(white(y,0,60) for y in range(0,M,5)),'a part of an old number is left'
+        for y,(text,right) in SPEEDS.items():
+            write(g,text,right+2-4*len(text),y)
         old_word=white(9,60,100)
         for i,j in old_word:
             g[j][i]=(0,0,0,255)
@@ -183,6 +189,7 @@ if __name__=='__main__':
     o.paste(preview(b,.62,.38),(1090,0))
     o.paste(preview(b,.2,.15,'128',1),(0,550))
     o.paste(preview(b,.75,.5,'86'),(1090,550))
-    o.paste(preview(v,.35,.6,'185',best=.72),(0,1100))
-    o.paste(preview(v,.81,.4,'231',best=.72),(1090,1100))
+    level=lambda kmh:(kmh-SPEED_START)/(SPEED_END-SPEED_START)
+    o.paste(preview(v,level(210),.6,'210',best=level(222)),(0,1100))
+    o.paste(preview(v,level(270),.4,'270',best=level(222)),(1090,1100))
     o.save(output_folder()/'Cluster preview.png')

@@ -21,10 +21,10 @@ public class CarSoundController : MonoBehaviour
     private readonly float afterDownshiftPitch = 2.5f;
     private readonly float upshiftPitch = 3f;
     private readonly float afterUpshiftPitch = 2.0f;
-    // Vollgas only. 150 km/h is the start of 4th gear, so 8th gear ends at 250 km/h like the speed bar.
+    // Vollgas only: km/h at the end of 4th to 8th gear. Every gear is 8 km/h longer than the one before,
+    // because the car also gains speed faster. So the time between two upshifts stays about the same.
+    private static readonly int[] gearEnds = { 170, 198, 234, 278, UIController.speedBarEnd };
     private const int firstGear = 4;
-    private const int lastGear = 8;
-    private const float kmhPerGear = 20f;
     private const float vollgasLowestPitch = 1.5f; // start of 4th gear
     private const float vollgasHighestPitch = 2.25f; // end of every gear, Unity allows up to 3
     private const float fadeInDuration = 1f;
@@ -98,11 +98,14 @@ public class CarSoundController : MonoBehaviour
         // The speed jumps by 1 km/h with every wave. With less smoothing the revs would rise in steps.
         smoothKmh = Mathf.SmoothDamp(smoothKmh, global.GetKmh(), ref kmhVelocity, 1f);
 
-        float gear = firstGear + (smoothKmh - global.GetStartScore()) / kmhPerGear;
-        currentGear = Mathf.Min((int) gear, lastGear);
+        int upshifts = 0;
+        while (upshifts < gearEnds.Length - 1 && smoothKmh >= gearEnds[upshifts])
+            upshifts++;
+        currentGear = firstGear + upshifts;
+        int gearStart = upshifts == 0 ? global.GetStartScore() : gearEnds[upshifts - 1];
         // every gear starts a bit higher than the one before, and the last one stays at its highest pitch
-        float lowestPitch = vollgasLowestPitch + 0.075f * (currentGear - firstGear);
-        float pitch = Mathf.Lerp(lowestPitch, vollgasHighestPitch, gear - currentGear);
+        float lowestPitch = vollgasLowestPitch + 0.075f * upshifts;
+        float pitch = Mathf.Lerp(lowestPitch, vollgasHighestPitch, Mathf.InverseLerp(gearStart, gearEnds[upshifts], smoothKmh));
         // only an upshift is fast enough to be limited by this, it takes 0.2 s
         float shiftSpeed = (vollgasHighestPitch - vollgasLowestPitch) / 0.2f;
         SetPitch(Mathf.MoveTowards(activeAudioSource.pitch, pitch, shiftSpeed * Time.deltaTime));

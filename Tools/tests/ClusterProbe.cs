@@ -180,7 +180,7 @@ public class ClusterProbe : Probe
         // --- speed bar in Vollgas
         var g = F<GlobalSettings>(pc, "global");
         S(g, "mode", GameMode.Vollgas);
-        foreach (var (best, speeds) in new[] { (222, new[] { 150, 175, 200, 222, 231, 250, 260 }), (150, new[] { 190 }), (400, new[] { 225 }) })
+        foreach (var (best, speeds) in new[] { (222, new[] { 150, 175, 210, 222, 231, 270, 330, 340 }), (150, new[] { 190 }), (400, new[] { 250 }) })
         {
             S(g, "bestScores", new[] { 0, 130, best });
             g.StartGame();
@@ -202,7 +202,7 @@ public class ClusterProbe : Probe
                 yield return Settle();
                 string id = $"speed_{kmh}_best_{best}";
                 yield return Shot(id);
-                float Row(int value) => 42.5f + (1 - Mathf.Clamp01((value - 150) / 100f)) * 455;
+                float Row(int value) => 42.5f + (1 - Mathf.Clamp01((value - 150) / 180f)) * 455;
                 float want = Row(kmh), mark = Row(best);
                 // the red mark covers the white line when both are at the same speed
                 var line = kmh == best ? Rows(0, 255, 44, 62) : Rows(0, 255, 255, 255);

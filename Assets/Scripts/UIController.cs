@@ -20,7 +20,7 @@ public class UIController : MonoBehaviour
     [SerializeField] private GameObject scoreUI;
     [SerializeField] private GameObject speedUnit;
     [SerializeField] private DeathScreenController deathScreen;
-    private const int speedBarEnd = 250; // drawn into speedForeground, just like the start speed at the lower end
+    public const int speedBarEnd = 330; // drawn into speedForeground, just like the start speed at the lower end
     private ScoreUIController scoreUIController;
     private float smoothTime = 0.2f;
     private float targetHealthY;

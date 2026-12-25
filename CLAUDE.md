@@ -46,7 +46,7 @@ Obstacle prefabs: `obstacle 1` is the pothole (Tier 1, most damage), `obstacle 2
 - The inactive `Score` text in the canvas is not leftover: `UIController` stores the score in it.
 - The Animator writes its values every frame. Code that changes an animated property has to do it in `LateUpdate` (see `ButtonController`) or change a parent (`Logo Area` shrinks the logo on short screens).
 - The health and fuel bars are plain colored images that slide down behind `Foreground` (`Cluster.png`). The transparent windows in that texture mask them, so the texture and the bar positions belong together.
-- In Vollgas `UIController` swaps that texture for `Cluster Speed.png`, and `healthBar` shows the speed. The numbers 150 to 250 are drawn into the texture, so they have to match `vollgasStartKmh` in `GlobalSettings` and `speedBarEnd` in `UIController`.
+- In Vollgas `UIController` swaps that texture for `Cluster Speed.png`, and `healthBar` shows the speed. The numbers 150 to 330 (the end of the scale in a BMW M4 G82 LCI) are drawn into the texture, so they have to match `vollgasStartKmh` in `GlobalSettings` and `speedBarEnd` in `UIController`.
 - The road is exactly as wide as the screen. Anything that moves the camera sideways shows its edge.
 - White overlays look brighter than their alpha suggests, because Unity blends in linear color space.
 - Unity stops all sounds when the audio device changes (headphones unplugged). Looping sounds have to restart themselves.

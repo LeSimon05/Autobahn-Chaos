@@ -292,11 +292,11 @@ public class SpeedProbe : Probe
             falling = fell;
             pitchBefore = Pitch;
         }
-        Check("engine shifts up every 20 km/h until 8th gear", Gear == 8 && shifts.Count == 4 && shifts.Select((kmh, i) => kmh - 170 - 20 * i).All(late => late >= 0 && late <= 3), $"{string.Join(" ", shifts)}, gear {Gear}");
+        Check("engine shifts up at 170, 198, 234 and 278 km/h until 8th gear", Gear == 8 && shifts.Count == 4 && shifts.Select((kmh, i) => kmh - new[] { 170, 198, 234, 278 }[i]).All(late => late >= 0 && late <= 3), $"{string.Join(" ", shifts)}, gear {Gear}");
         Check("engine revs rise without steps", rise > 0 && rise < .0015f, rise);
         Check("engine revs rise evenly between the waves", slowest > .7f * fastest, $"{slowest} to {fastest} per frame");
         var pitches = new List<string>();
-        foreach (var (kmh, gear, pitch) in new[] { (160, 4, 1.875f), (168, 4, 2.175f), (172, 5, 1.6425f), (222, 7, 2.04f), (240, 8, 2.025f), (250, 8, 2.25f), (400, 8, 2.25f), (160, 4, 1.875f) })
+        foreach (var (kmh, gear, pitch) in new[] { (160, 4, 1.875f), (168, 4, 2.175f), (172, 5, 1.6232f), (222, 6, 2.05f), (240, 7, 1.7966f), (300, 8, 1.9904f), (330, 8, 2.25f), (400, 8, 2.25f), (160, 4, 1.875f) })
         {
             S(g, "kmh", kmh);
             yield return Frames(300);
@@ -329,7 +329,7 @@ public class SpeedProbe : Probe
             for (int i = 0; i < frames && (!untilCrash || g.IsRunning()); i++)
             {
                 yield return null;
-                behind = Mathf.Max(behind, Mathf.Abs(Level - (Kmh - 150) / 100f));
+                behind = Mathf.Max(behind, Mathf.Abs(Level - (Kmh - 150) / 180f));
                 falls = Mathf.Max(falls, before0 - Level);
                 before0 = Level;
             }
@@ -340,7 +340,7 @@ public class SpeedProbe : Probe
         int crashed = Kmh;
         yield return Watch(120, false);
         Check("speed bar follows the speed", behind < .02f, behind);
-        Check("speed bar stays at the speed of the crash", !g.IsRunning() && Kmh == crashed && falls < .0001f && Mathf.Abs(Level - (crashed - 150) / 100f) < .001f, $"{crashed} km/h, bar {150 + Level * 100:F1}, fell by {falls}");
+        Check("speed bar stays at the speed of the crash", !g.IsRunning() && Kmh == crashed && falls < .0001f && Mathf.Abs(Level - (crashed - 150) / 180f) < .001f, $"{crashed} km/h, bar {150 + Level * 180:F1}, fell by {falls}");
         yield return Shot("crash_vollgas");
         var sign = FindFirstObjectByType<DeathScreenController>(FindObjectsInactive.Include);
         string text = F<TextMeshProUGUI>(sign, "scoreText").text, best = F<TextMeshProUGUI>(sign, "bestText").text;
@@ -352,7 +352,7 @@ public class SpeedProbe : Probe
         yield return Frames(3);
         Find();
         Check("retry starts at 150 km/h again", Score == "150" && Kmh == 150, $"{Score} speed {g.GetSpeed()}");
-        Check("after the retry the mark shows the new best speed", Level < .001f && BestMark.gameObject.activeInHierarchy && Mathf.Abs(BestMark.anchoredPosition.y / 455 + 1 - (end - 150) / 100f) < .001f, $"bar {Level}, mark {BestMark.anchoredPosition.y / 455 * 100 + 250:F1}, best {end}");
+        Check("after the retry the mark shows the new best speed", Level < .001f && BestMark.gameObject.activeInHierarchy && Mathf.Abs(BestMark.anchoredPosition.y / 455 + 1 - (end - 150) / 180f) < .001f, $"bar {Level}, mark {BestMark.anchoredPosition.y / 455 * 180 + 330:F1}, best {end}");
         S(g, "kmh", 250);
         g.OpenMenu();
         yield return Frames(3);
