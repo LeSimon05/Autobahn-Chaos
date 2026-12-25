@@ -37,6 +37,10 @@ public class PlayerController : MonoBehaviour
     private Coroutine wobbleCoroutine;
     private float currentAngle = 0f;
     [SerializeField] private Transform pivotPoint;
+    [SerializeField] private AudioSource hitSource;
+    [SerializeField] private AudioClip potholeHit;
+    [SerializeField] private AudioClip branchHit;
+    [SerializeField] private AudioClip coneHit;
 
     void Start()
     {
@@ -250,19 +254,23 @@ public class PlayerController : MonoBehaviour
         collision.enabled = false;
 
         string obstacle = "";
+        AudioClip hitSound = null;
         switch (collision.gameObject.tag)
         {
             case "Tier 1 Obstacle":
                 health-=50;
                 obstacle = "pothole";
+                hitSound = potholeHit;
                 break;
             case "Tier 2 Obstacle":
                 health-=20;
                 obstacle = "branch";
+                hitSound = branchHit;
                 break;
             case "Tier 3 Obstacle":
                 health-=10;
                 obstacle = "cone";
+                hitSound = coneHit;
                 break;
             case "Fuel Can":
                 fuel = 100;
@@ -280,6 +288,11 @@ public class PlayerController : MonoBehaviour
         {
             StopAllCoroutines(); // the wreck stays where it is
             EndGame(obstacle);
+        }
+        else if (hitSound != null) // the last hit has its own sound on the death screen
+        {
+            hitSource.volume = global.GetCarVolume();
+            hitSource.PlayOneShot(hitSound);
         }
     }
 }

@@ -24,7 +24,7 @@ Scenes: `MainMenu` (first in the build) and `GameScene`. All scripts are in `Ass
 | Script | Role |
 |---|---|
 | `GlobalSettings` | ScriptableObject shared by both scenes: game mode, speed, lane and map width, running state, volumes, best score of each mode, scene changes |
-| `PlayerController` | Steering, lane change animation, fuel, damage, end of the run |
+| `PlayerController` | Steering, lane change animation, fuel, damage, hit sounds, end of the run |
 | `ObstacleSpawnerController`, `ObstacleController` | Spawn waves, count the score (one point per wave), move and remove obstacles |
 | `MapScrolling`, `CameraController` | Endless road, camera size fitted to the road width, vertical shake |
 | `UIController`, `ScoreUIController` | Cluster: health bar (speed bar in Vollgas), fuel bar, score digits |
@@ -34,7 +34,7 @@ Scenes: `MainMenu` (first in the build) and `GameScene`. All scripts are in `Ass
 | `MainMenu/ModeSign` | Sign that shows the game mode, a click selects the next one |
 | `MainMenu/*` (others) | Pedal buttons, settings menu, chain of intro animations |
 
-Obstacle prefabs: `obstacle 1` is the pothole (Tier 1, most damage), `obstacle 2` the cone (Tier 3), `obstacle 3` the branch (Tier 2). The tag decides the damage and the text on the death screen.
+Obstacle prefabs: `obstacle 1` is the pothole (Tier 1, most damage), `obstacle 2` the cone (Tier 3), `obstacle 3` the branch (Tier 2). The tag decides the damage, the hit sound and the text on the death screen. The hit that ends the run only plays the crash sound of the death screen.
 
 ## Traps
 
@@ -75,7 +75,7 @@ Say what was not tested. Sound quality, a real phone and the web build cannot be
 
 Pixel art is drawn on a coarse grid and scaled up without smoothing. Draw on the grid, never on single pixels of the large file.
 
-The scripts in `Tools/textures` draw all textures except `numbers`, plus the crash sound, the engine loop of Vollgas and the font. They need Python 3 with Pillow and write into a folder of your choice, never into the project:
+The scripts in `Tools/textures` draw all textures except `numbers`, plus the crash sound, the hit sounds, the engine loop of Vollgas and the font. They need Python 3 with Pillow and write into a folder of your choice, never into the project:
 
 ```bash
 python3 Tools/textures/road.py /tmp/textures

@@ -310,6 +310,56 @@ public class BugFixProbe : Probe
             yield return R(1f);
             Check("engine of Vollgas is silent after game over", cs.All(s => !s.isPlaying || s.volume == 0));
             S(g, "mode", GameMode.Classic);
+            // --- sound of a hit that leaves some health
+            bool heard = false;
+            AudioSource hits = null;
+            IEnumerator Touch(string prefab) // GetOutputData only returns zeros in batch mode, so this looks at isPlaying
+            {
+                hits = F<AudioSource>(pc, "hitSource");
+                heard = hits.isPlaying;
+                Spawn(prefab, pc.transform.position.x, pc.transform.position.y, false);
+                for (float t = 0; t < .35f; t += Time.unscaledDeltaTime)
+                {
+                    yield return null;
+                    heard |= hits.isPlaying;
+                }
+            }
+            var clips = new Dictionary<string, string> { { "obstacle 1", "potholeHit" }, { "obstacle 2", "coneHit" }, { "obstacle 3", "branchHit" } };
+            foreach (var mode in new[] { GameMode.Classic, GameMode.KeinTempolimit })
+            {
+                S(g, "mode", mode);
+                foreach (var (prefab, own) in clips)
+                {
+                    yield return Fresh(false, false);
+                    bool preloaded = F<AudioClip>(pc, own).loadState == AudioDataLoadState.Loaded;
+                    foreach (string other in clips.Values.Where(name => name != own))
+                        S(pc, other, null); // so only the right clip can be heard
+                    yield return Touch(prefab);
+                    Check($"{mode}: {prefab} plays {own}", g.IsRunning() && preloaded && heard, $"played {heard}, loaded {preloaded}");
+                }
+            }
+            S(g, "mode", GameMode.Classic);
+            var levels = new List<float>();
+            foreach (float carVolume in new[] { 1f, .4f, 0f })
+            {
+                g.SetCarVolume(carVolume);
+                yield return Fresh(false, false);
+                yield return Touch("obstacle 1");
+                levels.Add(heard ? hits.volume : -1);
+            }
+            g.SetCarVolume(1);
+            Check("hits follow the car volume", levels.SequenceEqual(new[] { 1f, .4f, 0f }), string.Join(" ", levels.Select(level => level.ToString("F2"))));
+            yield return Fresh(false, false);
+            yield return Touch("fuel can");
+            Check("a fuel can makes no hit sound", !heard, heard);
+            S(pc, "health", 10);
+            yield return Touch("obstacle 2");
+            Check("the last hit only has the sound of the crash", !g.IsRunning() && !heard && F<AudioSource>(FindFirstObjectByType<DeathScreenController>(), "crashSound").isPlaying, heard);
+            S(g, "mode", GameMode.Vollgas);
+            yield return Fresh(false, false);
+            yield return Touch("obstacle 2");
+            Check("Vollgas only has the sound of the crash", !g.IsRunning() && !heard && F<AudioSource>(FindFirstObjectByType<DeathScreenController>(), "crashSound").isPlaying, heard);
+            S(g, "mode", GameMode.Classic);
         }
         if (Part == "B")
         {
