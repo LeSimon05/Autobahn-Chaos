@@ -104,3 +104,6 @@ InitTestScene*.unity*
 
 # Python scripts in Tools
 __pycache__/
+
+# Ideas that are not part of the game yet
+/my_ideas/
