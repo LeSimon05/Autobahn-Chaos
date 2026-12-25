@@ -6,21 +6,29 @@ public class CarSoundController : MonoBehaviour
     [SerializeField] private bool debugMode = false;
     [SerializeField] private GlobalSettings global;
     [SerializeField] private AudioClip vollgasLoop; // seamless and with steady revs, twice as fast as the idle sound
+    [SerializeField] private Animator bodyAnimator; // while it plays a hit, the tires have no grip
     private readonly float crossfadeDuration = 0.25f;
     private float volume;
     private AudioSource activeAudioSource;
     private AudioSource inactiveAudioSource;
     private Coroutine pitchChangeCoroutine;
     private float targetPitch;
+    private float revs; // pitch of the engine as long as the tires have grip
     private int currentGear;
     private int nextGearToDownshiftAt;
     private int howManyTimesToDownshift;
     private bool downShifting = false;
+    private bool braking = false;
     private bool stopped = false;
     private readonly float downshiftPitch = 1.5f;
     private readonly float afterDownshiftPitch = 2.5f;
     private readonly float upshiftPitch = 3f;
     private readonly float afterUpshiftPitch = 2.0f;
+    private const float redlinePitch = 3f; // wheels spin, also the highest pitch that Unity allows
+    private const float lockedPitch = 1f; // wheels lock, far below the 1.5 of normal braking
+    private bool slipping;
+    private float slip; // 0 with full grip, 1 without any
+    private float slipPitch;
     // Vollgas only: km/h at the end of 4th to 8th gear. Every gear is 8 km/h longer than the one before,
     // because the car also gains speed faster. So the time between two upshifts stays about the same.
     private static readonly int[] gearEnds = { 170, 198, 234, 278, UIController.speedBarEnd };
@@ -36,6 +44,7 @@ public class CarSoundController : MonoBehaviour
     {
         SetAudioSources();
         volume = global.GetCarVolume();
+        revs = activeAudioSource.pitch;
         followsSpeed = global.GetMode() == GameMode.Vollgas;
         activeAudioSource.volume = followsSpeed ? 0f : volume; // Vollgas starts at high revs, so it fades in
     }
@@ -46,7 +55,7 @@ public class CarSoundController : MonoBehaviour
         {
             smoothKmh = global.GetStartScore(); // the speed can still be the one of the last run here
             currentGear = firstGear;
-            SetPitch(vollgasLowestPitch);
+            revs = vollgasLowestPitch;
             activeAudioSource.clip = vollgasLoop;
             activeAudioSource.Play();
             return;
@@ -93,6 +102,23 @@ public class CarSoundController : MonoBehaviour
             FadeInFadeOut();
     }
 
+    // after the coroutines and the Animator, so it knows the revs and the hit of this frame
+    void LateUpdate()
+    {
+        if (stopped)
+            return;
+
+        bool hit = !bodyAnimator.GetCurrentAnimatorStateInfo(0).IsName("Idle");
+        if (hit && !slipping)
+            slipPitch = braking && global.GetMode() == GameMode.Classic ? lockedPitch : redlinePitch;
+        slipping = hit;
+        slip = Mathf.MoveTowards(slip, hit ? 1f : 0f, Time.deltaTime / (hit ? 0.1f : 0.2f));
+
+        float pitch = Mathf.Lerp(revs, slipPitch, slip);
+        activeAudioSource.pitch = pitch;
+        inactiveAudioSource.pitch = pitch;
+    }
+
     private void FollowSpeed()
     {
         // The speed jumps by 1 km/h with every wave. With less smoothing the revs would rise in steps.
@@ -108,7 +134,7 @@ public class CarSoundController : MonoBehaviour
         float pitch = Mathf.Lerp(lowestPitch, vollgasHighestPitch, Mathf.InverseLerp(gearStart, gearEnds[upshifts], smoothKmh));
         // only an upshift is fast enough to be limited by this, it takes 0.2 s
         float shiftSpeed = (vollgasHighestPitch - vollgasLowestPitch) / 0.2f;
-        SetPitch(Mathf.MoveTowards(activeAudioSource.pitch, pitch, shiftSpeed * Time.deltaTime));
+        revs = Mathf.MoveTowards(revs, pitch, shiftSpeed * Time.deltaTime);
     }
 
     private void FadeIn()
@@ -131,7 +157,8 @@ public class CarSoundController : MonoBehaviour
         if (activeAudioSource.isPlaying && activeAudioSource.clip != null)
         {
             float timeUntilEnd = activeAudioSource.clip.length - activeAudioSource.time;
-            float adjustedTimeUntilEnd = timeUntilEnd / activeAudioSource.pitch;
+            // the revs can jump to the redline during the crossfade, it still has to be over before the clip ends
+            float adjustedTimeUntilEnd = timeUntilEnd / redlinePitch;
             
             if (adjustedTimeUntilEnd <= crossfadeDuration && activeAudioSource.volume == volume)
             {
@@ -150,7 +177,7 @@ public class CarSoundController : MonoBehaviour
 
         if (downShifting)
         {
-            if (activeAudioSource.pitch <= downshiftPitch) 
+            if (revs <= downshiftPitch) 
             {
                 LogToConsole("downshifting");
                 howManyTimesToDownshift--;
@@ -165,6 +192,7 @@ public class CarSoundController : MonoBehaviour
             else if (howManyTimesToDownshift > 0)
             {
                 LogToConsole("revving down");
+                braking = true;
                 RevTo(downshiftPitch);
             }
             else
@@ -174,7 +202,8 @@ public class CarSoundController : MonoBehaviour
         }
         else
         {
-            if(activeAudioSource.pitch >= upshiftPitch) 
+            braking = false;
+            if(revs >= upshiftPitch) 
             {
                 LogToConsole("upshifting");
                 Upshift();
@@ -188,7 +217,7 @@ public class CarSoundController : MonoBehaviour
             {
                 LogToConsole("ready to downshift, revving to random pitch first");
                 downShifting = true;
-                RevTo(Random.Range(activeAudioSource.pitch, upshiftPitch - 0.1f), GetRevvingTime());
+                RevTo(Random.Range(revs, upshiftPitch - 0.1f), GetRevvingTime());
             }
         }
     }
@@ -221,25 +250,19 @@ public class CarSoundController : MonoBehaviour
             yield break;
         }
 
-        float startPitch = activeAudioSource.pitch;
+        float startPitch = revs;
         float elapsed = 0f;
 
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
-            SetPitch(Mathf.Lerp(startPitch, targetPitch, elapsed / duration));
+            revs = Mathf.Lerp(startPitch, targetPitch, elapsed / duration);
             yield return null;
         }
 
-        SetPitch(targetPitch);
+        revs = targetPitch;
         pitchChangeCoroutine = null;
         CheckState();
-    }
-
-    private void SetPitch(float pitch)
-    {
-        activeAudioSource.pitch = pitch;
-        inactiveAudioSource.pitch = pitch;
     }
 
     private void CrossfadeToOtherSource()

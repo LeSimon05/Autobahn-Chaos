@@ -41,6 +41,7 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private AudioClip potholeHit;
     [SerializeField] private AudioClip branchHit;
     [SerializeField] private AudioClip coneHit;
+    [SerializeField] private Animator bodyAnimator; // only moves the picture of the car, not its collider
 
     void Start()
     {
@@ -287,12 +288,15 @@ public class PlayerController : MonoBehaviour
         if (health <= 0)
         {
             StopAllCoroutines(); // the wreck stays where it is
+            bool leansRight = Mathf.DeltaAngle(0f, transform.eulerAngles.z) < 0f; // during a lane change
+            bodyAnimator.SetTrigger(leansRight ? "wreck right" : "wreck left");
             EndGame(obstacle);
         }
         else if (hitSound != null) // the last hit has its own sound on the death screen
         {
             hitSource.volume = global.GetCarVolume();
             hitSource.PlayOneShot(hitSound);
+            bodyAnimator.SetTrigger(obstacle); // the triggers have the names of the obstacles
         }
     }
 }

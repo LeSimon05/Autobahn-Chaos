@@ -518,6 +518,147 @@ public class BugFixProbe : Probe
                 yield return Frames(4);
             }
             Check("two potholes end the game", !g.IsRunning() && F<int>(pc, "health") <= 0, F<int>(pc, "health"));
+            // --- animation of a hit
+            Animator body = null;
+            string played = "";
+            float strongest = 0, carMoved = 0;
+            string Pose() => $"{body.transform.localPosition:F4} {Mathf.DeltaAngle(0, body.transform.localEulerAngles.z):F3} {body.transform.localScale:F4}";
+            IEnumerator Watch(int frames) // which clip plays, how far it turns the picture and whether it moves the collider
+            {
+                body = F<Animator>(pc, "bodyAnimator");
+                var place = pc.transform.position;
+                played = "";
+                strongest = carMoved = 0;
+                for (int i = 0; i < frames; i++)
+                {
+                    yield return null;
+                    foreach (var info in body.GetCurrentAnimatorClipInfo(0))
+                        played = info.clip.name;
+                    strongest = Mathf.Max(strongest, Mathf.Abs(Mathf.DeltaAngle(0, body.transform.localEulerAngles.z)));
+                    carMoved = Mathf.Max(carMoved, Vector3.Distance(place, pc.transform.position) + Mathf.Abs(Mathf.DeltaAngle(0, pc.transform.eulerAngles.z)));
+                }
+            }
+            foreach (var (prefab, clip) in new[] { ("obstacle 1", "Car Hit Pothole"), ("obstacle 2", "Car Hit Cone"), ("obstacle 3", "Car Hit Branch") })
+            {
+                yield return Fresh(false, false);
+                yield return Watch(5);
+                string rest = Pose();
+                Check($"{prefab}: no animation before the hit", played == "", played);
+                Spawn(prefab, pc.transform.position.x, pc.transform.position.y, false);
+                yield return Watch(40);
+                Check($"{prefab} plays {clip}", played == clip && strongest > 1, $"{played}, {strongest:F1} degrees");
+                Check($"{prefab}: the collider does not move and the picture returns", carMoved < .001f && Pose() == rest, $"collider {carMoved:F4}, {rest} -> {Pose()}");
+            }
+            yield return Fresh(false, false);
+            Spawn("fuel can", pc.transform.position.x, pc.transform.position.y, false);
+            yield return Watch(20);
+            Check("a fuel can does not shake the car", played == "" && strongest == 0, $"{played} {strongest}");
+            Spawn("obstacle 1", pc.transform.position.x, pc.transform.position.y, false);
+            yield return Watch(4);
+            Call(pc, "Move", 1);
+            yield return Frames(70);
+            Check("steering works during the animation", Lane == 1 && Mathf.Abs(pc.transform.position.x - g.GetLaneWidth()) < .01f && Mathf.Abs(Mathf.DeltaAngle(0, pc.transform.eulerAngles.z)) < .1f, $"lane {Lane}, x {pc.transform.position.x:F3}");
+            Spawn("obstacle 3", pc.transform.position.x, pc.transform.position.y, false);
+            yield return Watch(5);
+            Spawn("obstacle 1", pc.transform.position.x, pc.transform.position.y, false); // while the last animation still runs
+            yield return Watch(40);
+            string wreck = Pose();
+            yield return Frames(60);
+            Check("the last hit plays Car Wreck Left and the car stays like that", !g.IsRunning() && played == "Car Wreck Left" && strongest > 10 && carMoved < .001f && Pose() == wreck && Mathf.Abs(Mathf.DeltaAngle(0, body.transform.localEulerAngles.z)) > 5, $"{played}, {wreck} -> {Pose()}");
+            S(g, "mode", GameMode.Vollgas);
+            yield return Fresh(false, false);
+            Spawn("obstacle 2", pc.transform.position.x, pc.transform.position.y, false);
+            yield return Watch(40);
+            Check("the first hit in Vollgas plays Car Wreck Left", !g.IsRunning() && played == "Car Wreck Left", played);
+            yield return Fresh(false, false);
+            Call(pc, "Move", 1);
+            yield return Frames(8);
+            Spawn("obstacle 2", pc.transform.position.x, pc.transform.position.y, false);
+            yield return Watch(40);
+            float turned = Mathf.DeltaAngle(0, body.transform.eulerAngles.z);
+            Check("a crash while steering to the right turns the car further to the right", played == "Car Wreck Right" && turned < -14, $"{played}, {turned:F1} degrees");
+            S(g, "mode", GameMode.Classic);
+            // --- engine during a hit: the tires have no grip as long as the animation plays
+            CarSoundController engine = null;
+            AudioSource sound1 = null, sound2 = null;
+            float lowest = 0, highest = 0, without = 0;
+            IEnumerator Drive(GameMode mode, bool brake)
+            {
+                S(g, "mode", mode);
+                yield return Fresh(false, false);
+                engine = FindFirstObjectByType<CarSoundController>();
+                sound1 = engine.GetComponents<AudioSource>()[0];
+                sound2 = engine.GetComponents<AudioSource>()[1];
+                S(engine, "revs", brake ? 2.4f : 2.1f);
+                S(engine, "currentGear", 5);
+                S(engine, "nextGearToDownshiftAt", 7);
+                S(engine, "howManyTimesToDownshift", 2);
+                S(engine, "downShifting", brake);
+                Call(engine, "CheckState");
+                yield return null;
+            }
+            IEnumerator Listen(float seconds) // range of the pitch, and how long it differs from the revs with grip
+            {
+                lowest = 9;
+                highest = without = 0;
+                float revsBefore = F<float>(engine, "revs"); // the pitch follows the revs at the end of the frame
+                for (float t = 0; t < seconds; t += Time.deltaTime)
+                {
+                    yield return null;
+                    lowest = Mathf.Min(lowest, sound1.pitch);
+                    highest = Mathf.Max(highest, sound1.pitch);
+                    float revs = F<float>(engine, "revs");
+                    if (Mathf.Min(Mathf.Abs(sound1.pitch - revs), Mathf.Abs(sound1.pitch - revsBefore)) > .001f || sound1.pitch != sound2.pitch)
+                        without += Time.deltaTime;
+                    revsBefore = revs;
+                }
+            }
+            string Heard() => $"pitch {lowest:F2} to {highest:F2}, {without:F2} s without grip";
+            foreach (var (prefab, seconds) in new[] { ("obstacle 1", .42f), ("obstacle 2", .23f), ("obstacle 3", .33f) })
+            {
+                yield return Drive(GameMode.Classic, false);
+                Spawn(prefab, pc.transform.position.x, pc.transform.position.y, false);
+                yield return Listen(1);
+                Check($"{prefab} on the gas: the engine revs to the redline and back", highest > 2.99f && lowest > 2 && Mathf.Abs(without - seconds - .2f) < .08f, Heard());
+                yield return Drive(GameMode.Classic, true);
+                Spawn(prefab, pc.transform.position.x, pc.transform.position.y, false);
+                yield return Listen(1);
+                Check($"{prefab} on the brake: the revs fall further than usual and come back", lowest < 1.01f && highest < 2.5f && Mathf.Abs(without - seconds - .2f) < .08f, Heard());
+            }
+            foreach (bool brake in new[] { false, true })
+            {
+                yield return Drive(GameMode.KeinTempolimit, brake);
+                Spawn("obstacle 1", pc.transform.position.x, pc.transform.position.y, false);
+                yield return Listen(1);
+                Check($"Kein Tempolimit always revs to the redline ({(brake ? "revs were falling" : "revs were rising")})", highest > 2.99f && lowest > 1.4f, Heard());
+            }
+            yield return Drive(GameMode.Classic, false);
+            Spawn("fuel can", pc.transform.position.x, pc.transform.position.y, false);
+            yield return Listen(.5f);
+            Check("a fuel can does not change the revs", without == 0, Heard());
+            // the old copy of the sound must be silent before its clip starts again, otherwise it clicks
+            Time.captureFramerate = 0; // the position in the clip follows the real time
+            yield return R(.4f);
+            var fading = F<AudioSource>(engine, "activeAudioSource");
+            fading.time = fading.clip.length - .78f;
+            Spawn("obstacle 1", pc.transform.position.x, pc.transform.position.y, false);
+            float remaining = 1, atRestart = -1;
+            for (float t = 0; t < 1 && atRestart < 0; t += Time.deltaTime)
+            {
+                float place = fading.time;
+                yield return null;
+                if (fading.time < place)
+                    atRestart = remaining;
+                remaining = fading.volume;
+            }
+            Time.captureFramerate = 60;
+            Check("revs at the redline do not cut off the crossfade", fading != F<AudioSource>(engine, "activeAudioSource") && atRestart >= 0 && atRestart < .1f, $"volume {atRestart:F2} at the restart of the clip");
+            yield return Drive(GameMode.Classic, false);
+            Spawn("obstacle 1", pc.transform.position.x, pc.transform.position.y, false);
+            yield return R(.15f);
+            g.EndGame();
+            yield return R(.6f);
+            Check("the end of the run during a hit silences the engine", !sound1.isPlaying && !sound2.isPlaying, $"{sound1.volume} {sound2.volume}");
             // --- spawning and score
             PlayModeWindow.SetCustomRenderingResolution(540, 960, "probe");
             yield return Frames(3);
