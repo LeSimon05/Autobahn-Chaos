@@ -260,6 +260,53 @@ public class BugFixProbe : Probe
             Call(car, "RevTo", 2f, 1f);
             Call(car, "RevTo", 2f, 1f);
             Check("engine rev change after game over does not freeze", true);
+            // --- engine sound of Vollgas: one steady loop, any fade between two copies would be audible
+            S(g, "mode", GameMode.Vollgas);
+            foreach (float carVolume in new[] { .4f, 1f })
+            {
+                g.SetCarVolume(carVolume);
+                yield return Fresh(true, false);
+                car = FindFirstObjectByType<CarSoundController>();
+                cs = car.GetComponents<AudioSource>();
+                float first = cs[0].volume, jump = 0, volumeBefore = first, fadeTime = 0;
+                while (cs[0].volume < carVolume && fadeTime < 3)
+                {
+                    yield return null;
+                    fadeTime += Time.deltaTime;
+                    jump = Mathf.Max(jump, cs[0].volume - volumeBefore);
+                    volumeBefore = cs[0].volume;
+                }
+                Check($"engine of Vollgas fades in to {carVolume}", first <= .16f * carVolume && jump <= .051f * carVolume && fadeTime > .8f && fadeTime < 1.6f && cs[0].isPlaying, $"starts at {first:F3}, largest jump {jump:F3}, {fadeTime:F2} s");
+            }
+            yield return Fresh(true, false);
+            cs = FindFirstObjectByType<CarSoundController>().GetComponents<AudioSource>();
+            yield return R(.3f);
+            float atCrash = cs[0].volume;
+            g.EndGame();
+            yield return R(.6f);
+            Check("a crash during the fade in silences the engine", atCrash > 0 && atCrash < 1 && !cs[0].isPlaying && cs[0].volume == 0, $"{atCrash:F2} to {cs[0].volume}");
+            yield return Fresh(true, false);
+            S(g, "kmh", 250);
+            car = FindFirstObjectByType<CarSoundController>();
+            cs = car.GetComponents<AudioSource>();
+            yield return R(4f);
+            int loops = 0, before = cs[0].timeSamples, earliest = before;
+            bool steady = true;
+            for (float t = 0; t < 4; t += Time.deltaTime)
+            {
+                yield return null;
+                steady &= cs[0].isPlaying && cs[0].volume == 1 && cs[1].volume == 0;
+                if (cs[0].timeSamples < before)
+                    loops++;
+                before = cs[0].timeSamples;
+                earliest = Mathf.Min(earliest, before);
+            }
+            Check("Vollgas plays its own loop without fades", steady && cs[0].clip.name == "Engine Loop" && loops >= 5 && loops <= 8, $"{cs[0].clip.name}, {loops} loops");
+            Check("Vollgas loop skips its first cycle, the web build can damage it", earliest / (float) cs[0].clip.frequency > .055f, $"sample {earliest} at {cs[0].clip.frequency} Hz");
+            g.EndGame();
+            yield return R(1f);
+            Check("engine of Vollgas is silent after game over", cs.All(s => !s.isPlaying || s.volume == 0));
+            S(g, "mode", GameMode.Classic);
         }
         if (Part == "B")
         {

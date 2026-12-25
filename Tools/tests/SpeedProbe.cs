@@ -61,6 +61,8 @@ public class SpeedProbe : Probe
     }
 
     GameObject Unit => F<GameObject>(ui, "speedUnit");
+    static float Pitch => FindFirstObjectByType<CarSoundController>().GetComponent<AudioSource>().pitch;
+    static int Gear => F<int>(FindFirstObjectByType<CarSoundController>(), "currentGear");
 
     IEnumerator Shot(string n)
     {
@@ -265,6 +267,58 @@ public class SpeedProbe : Probe
         }
         Check("Vollgas never forces a double lane change", doubles == 0, $"{doubles} of 240 waves");
         Check("Vollgas does not always start with the same wave", new[] { "-1", "0", "1" }.All(firstWaves.Contains), string.Join(" / ", firstWaves));
+
+        // --- Vollgas: engine sound
+        S(g, "kmh", 400); // left over from the last run
+        yield return Fresh(true, false);
+        Check("engine starts in 4th gear with the pitch of 150 km/h", Gear == 4 && Mathf.Abs(Pitch - 1.5f) < .01f, $"gear {Gear}, {Pitch}");
+        float rise = 0, slowest = 9, fastest = 0, pitchBefore = Pitch, wrongPitch = 0;
+        var shifts = new List<int>();
+        bool falling = false;
+        for (int i = 1; Kmh < 300; i++)
+        {
+            if (i % 40 == 0) // about the pace of the waves
+                g.CountPassedWave();
+            yield return null;
+            rise = Mathf.Max(rise, Pitch - pitchBefore);
+            if (Kmh >= 157 && Kmh < 168)
+            {
+                slowest = Mathf.Min(slowest, Pitch - pitchBefore);
+                fastest = Mathf.Max(fastest, Pitch - pitchBefore);
+            }
+            bool fell = Pitch < pitchBefore - .0001f;
+            if (fell && !falling)
+                shifts.Add(Kmh);
+            falling = fell;
+            pitchBefore = Pitch;
+        }
+        Check("engine shifts up every 20 km/h until 8th gear", Gear == 8 && shifts.Count == 4 && shifts.Select((kmh, i) => kmh - 170 - 20 * i).All(late => late >= 0 && late <= 3), $"{string.Join(" ", shifts)}, gear {Gear}");
+        Check("engine revs rise without steps", rise > 0 && rise < .0015f, rise);
+        Check("engine revs rise evenly between the waves", slowest > .7f * fastest, $"{slowest} to {fastest} per frame");
+        var pitches = new List<string>();
+        foreach (var (kmh, gear, pitch) in new[] { (160, 4, 1.875f), (168, 4, 2.175f), (172, 5, 1.6425f), (222, 7, 2.04f), (240, 8, 2.025f), (250, 8, 2.25f), (400, 8, 2.25f), (160, 4, 1.875f) })
+        {
+            S(g, "kmh", kmh);
+            yield return Frames(300);
+            float first = Pitch;
+            yield return Frames(120);
+            wrongPitch = Mathf.Max(wrongPitch, Mathf.Abs(first - pitch), Mathf.Abs(Pitch - pitch));
+            if (Gear != gear)
+                wrongPitch = 9;
+            pitches.Add($"{kmh}: {Pitch:F2} in {Gear}");
+        }
+        Check("every speed has its own engine pitch", wrongPitch < .005f, string.Join(", ", pitches));
+        S(g, "mode", GameMode.KeinTempolimit);
+        yield return Fresh(true, false);
+        float highest = 0, lowest = 9;
+        for (int i = 0; i < 900; i++)
+        {
+            yield return null;
+            highest = Mathf.Max(highest, Pitch);
+            lowest = Mathf.Min(lowest, Pitch);
+        }
+        Check("engine still shifts on its own in the other modes", Gear > 1 && lowest < 1.1f && highest > 2.9f, $"{lowest:F2} to {highest:F2}");
+        S(g, "mode", GameMode.Vollgas);
 
         yield return Fresh(true, true);
         Check("Vollgas starts at 150 km/h from the menu", Score == "150" && Digits == "150" && Mathf.Abs(g.GetSpeed() - 15f * 150 / 130) < .001f, $"{Score} {Digits} speed {g.GetSpeed()}");

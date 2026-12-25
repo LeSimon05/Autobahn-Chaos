@@ -5,6 +5,7 @@ public class CarSoundController : MonoBehaviour
 {
     [SerializeField] private bool debugMode = false;
     [SerializeField] private GlobalSettings global;
+    [SerializeField] private AudioClip vollgasLoop; // seamless and with steady revs, twice as fast as the idle sound
     private readonly float crossfadeDuration = 0.25f;
     private float volume;
     private AudioSource activeAudioSource;
@@ -20,16 +21,37 @@ public class CarSoundController : MonoBehaviour
     private readonly float afterDownshiftPitch = 2.5f;
     private readonly float upshiftPitch = 3f;
     private readonly float afterUpshiftPitch = 2.0f;
+    // Vollgas only. 150 km/h is the start of 4th gear, so 8th gear ends at 250 km/h like the speed bar.
+    private const int firstGear = 4;
+    private const int lastGear = 8;
+    private const float kmhPerGear = 20f;
+    private const float vollgasLowestPitch = 1.5f; // start of 4th gear
+    private const float vollgasHighestPitch = 2.25f; // end of every gear, Unity allows up to 3
+    private const float fadeInDuration = 1f;
+    private bool followsSpeed;
+    private float smoothKmh;
+    private float kmhVelocity;
 
     void Awake()
     {
         SetAudioSources();
         volume = global.GetCarVolume();
-        activeAudioSource.volume = volume;
+        followsSpeed = global.GetMode() == GameMode.Vollgas;
+        activeAudioSource.volume = followsSpeed ? 0f : volume; // Vollgas starts at high revs, so it fades in
     }
 
     void Start()
     {
+        if (followsSpeed)
+        {
+            smoothKmh = global.GetStartScore(); // the speed can still be the one of the last run here
+            currentGear = firstGear;
+            SetPitch(vollgasLowestPitch);
+            activeAudioSource.clip = vollgasLoop;
+            activeAudioSource.Play();
+            return;
+        }
+
         SetShiftSettings();
         CheckState();
     }
@@ -62,7 +84,35 @@ public class CarSoundController : MonoBehaviour
         if (!activeAudioSource.isPlaying)
             activeAudioSource.Play();
 
-        FadeInFadeOut();
+        if (followsSpeed)
+        {
+            FollowSpeed();
+            FadeIn();
+        }
+        else
+            FadeInFadeOut();
+    }
+
+    private void FollowSpeed()
+    {
+        // The speed jumps by 1 km/h with every wave. With less smoothing the revs would rise in steps.
+        smoothKmh = Mathf.SmoothDamp(smoothKmh, global.GetKmh(), ref kmhVelocity, 1f);
+
+        float gear = firstGear + (smoothKmh - global.GetStartScore()) / kmhPerGear;
+        currentGear = Mathf.Min((int) gear, lastGear);
+        // every gear starts a bit higher than the one before, and the last one stays at its highest pitch
+        float lowestPitch = vollgasLowestPitch + 0.075f * (currentGear - firstGear);
+        float pitch = Mathf.Lerp(lowestPitch, vollgasHighestPitch, gear - currentGear);
+        // only an upshift is fast enough to be limited by this, it takes 0.2 s
+        float shiftSpeed = (vollgasHighestPitch - vollgasLowestPitch) / 0.2f;
+        SetPitch(Mathf.MoveTowards(activeAudioSource.pitch, pitch, shiftSpeed * Time.deltaTime));
+    }
+
+    private void FadeIn()
+    {
+        // the first frame after loading the scene is long and would skip a part of the fade
+        float step = Mathf.Min(Time.deltaTime, 0.05f) / fadeInDuration;
+        activeAudioSource.volume = Mathf.MoveTowards(activeAudioSource.volume, volume, volume * step);
     }
 
     private IEnumerator FadeOutAndStop()

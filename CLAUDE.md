@@ -29,7 +29,7 @@ Scenes: `MainMenu` (first in the build) and `GameScene`. All scripts are in `Ass
 | `MapScrolling`, `CameraController` | Endless road, camera size fitted to the road width, vertical shake |
 | `UIController`, `ScoreUIController` | Cluster: health bar (speed bar in Vollgas), fuel bar, score digits |
 | `DeathScreenController`, `SignButton` | Autobahn sign after the run, its input lock and its two buttons |
-| `CarSoundController` | Engine sound with simulated gears, crossfades between two AudioSources |
+| `CarSoundController` | Engine sound with simulated gears, crossfades between two AudioSources. In Vollgas the gears follow the speed and one seamless clip loops instead |
 | `MainMenu/AudioController` | Background music with fades, survives the scene change |
 | `MainMenu/ModeSign` | Sign that shows the game mode, a click selects the next one |
 | `MainMenu/*` (others) | Pedal buttons, settings menu, chain of intro animations |
@@ -75,7 +75,7 @@ Say what was not tested. Sound quality, a real phone and the web build cannot be
 
 Pixel art is drawn on a coarse grid and scaled up without smoothing. Draw on the grid, never on single pixels of the large file.
 
-The scripts in `Tools/textures` draw all textures except `numbers`, plus the crash sound and the font. They need Python 3 with Pillow and write into a folder of your choice, never into the project:
+The scripts in `Tools/textures` draw all textures except `numbers`, plus the crash sound, the engine loop of Vollgas and the font. They need Python 3 with Pillow and write into a folder of your choice, never into the project:
 
 ```bash
 python3 Tools/textures/road.py /tmp/textures

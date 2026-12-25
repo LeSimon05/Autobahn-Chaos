@@ -8692,6 +8692,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: '::'
   debugMode: 0
   global: {fileID: 11400000, guid: 10626bbcb953f4676bfe426c153d0d87, type: 2}
+  vollgasLoop: {fileID: 8300000, guid: b5044e9ae9cb4277b7218d2276664f2f, type: 3}
 --- !u!82 &1415346898
 AudioSource:
   m_ObjectHideFlags: 0

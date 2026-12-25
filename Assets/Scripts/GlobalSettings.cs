@@ -53,6 +53,11 @@ public class GlobalSettings : ScriptableObject
         return kmh / (float) normalKmh;
     }
 
+    public int GetKmh()
+    {
+        return kmh;
+    }
+
     public GameMode GetMode()
     {
         return chosenMode ?? mode;
