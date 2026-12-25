@@ -1,4 +1,4 @@
-"""Makes "Engine Loop.wav", the engine sound of Vollgas, from the recording "Engine Idle.wav".
+"""Makes "Engine Loop.wav", the engine sound of Kein Tempolimit and Vollgas, from "Engine Idle.wav".
 
 An idling engine does not run evenly: its revs wander by 1 to 2 percent, and every tone gets louder and quieter on
 its own. Played fast and repeated, that sounds as if the driver kept lifting the foot off the pedal. So the revs are

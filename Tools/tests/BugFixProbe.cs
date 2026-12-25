@@ -260,10 +260,10 @@ public class BugFixProbe : Probe
             Call(car, "RevTo", 2f, 1f);
             Call(car, "RevTo", 2f, 1f);
             Check("engine rev change after game over does not freeze", true);
-            // --- engine sound of Vollgas: one steady loop, any fade between two copies would be audible
-            S(g, "mode", GameMode.Vollgas);
-            foreach (float carVolume in new[] { .4f, 1f })
+            // --- engine sound of the fast modes: one steady loop, any fade between two copies would be audible
+            foreach (var (mode, carVolume) in new[] { (GameMode.KeinTempolimit, 1f), (GameMode.Vollgas, .4f), (GameMode.Vollgas, 1f) })
             {
+                S(g, "mode", mode);
                 g.SetCarVolume(carVolume);
                 yield return Fresh(true, false);
                 car = FindFirstObjectByType<CarSoundController>();
@@ -276,7 +276,7 @@ public class BugFixProbe : Probe
                     jump = Mathf.Max(jump, cs[0].volume - volumeBefore);
                     volumeBefore = cs[0].volume;
                 }
-                Check($"engine of Vollgas fades in to {carVolume}", first <= .16f * carVolume && jump <= .051f * carVolume && fadeTime > .8f && fadeTime < 1.6f && cs[0].isPlaying, $"starts at {first:F3}, largest jump {jump:F3}, {fadeTime:F2} s");
+                Check($"engine of {mode} fades in to {carVolume}", first <= .16f * carVolume && jump <= .051f * carVolume && fadeTime > .8f && fadeTime < 1.6f && cs[0].isPlaying && cs[0].clip.name == "Engine Loop", $"starts at {first:F3}, largest jump {jump:F3}, {fadeTime:F2} s");
             }
             yield return Fresh(true, false);
             cs = FindFirstObjectByType<CarSoundController>().GetComponents<AudioSource>();
@@ -582,9 +582,9 @@ public class BugFixProbe : Probe
             CarSoundController engine = null;
             AudioSource sound1 = null, sound2 = null;
             float lowest = 0, highest = 0, without = 0;
-            IEnumerator Drive(GameMode mode, bool brake)
+            IEnumerator Drive(bool brake) // Classic, only this mode brakes
             {
-                S(g, "mode", mode);
+                S(g, "mode", GameMode.Classic);
                 yield return Fresh(false, false);
                 engine = FindFirstObjectByType<CarSoundController>();
                 sound1 = engine.GetComponents<AudioSource>()[0];
@@ -616,23 +616,32 @@ public class BugFixProbe : Probe
             string Heard() => $"pitch {lowest:F2} to {highest:F2}, {without:F2} s without grip";
             foreach (var (prefab, seconds) in new[] { ("obstacle 1", .42f), ("obstacle 2", .23f), ("obstacle 3", .33f) })
             {
-                yield return Drive(GameMode.Classic, false);
+                yield return Drive(false);
                 Spawn(prefab, pc.transform.position.x, pc.transform.position.y, false);
                 yield return Listen(1);
                 Check($"{prefab} on the gas: the engine revs to the redline and back", highest > 2.99f && lowest > 2 && Mathf.Abs(without - seconds - .2f) < .08f, Heard());
-                yield return Drive(GameMode.Classic, true);
+                yield return Drive(true);
                 Spawn(prefab, pc.transform.position.x, pc.transform.position.y, false);
                 yield return Listen(1);
                 Check($"{prefab} on the brake: the revs fall further than usual and come back", lowest < 1.01f && highest < 2.5f && Mathf.Abs(without - seconds - .2f) < .08f, Heard());
             }
-            foreach (bool brake in new[] { false, true })
+            // the end of a gear has the highest revs, so the redline is closest there
+            foreach (var (prefab, seconds, kmh) in new[] { ("obstacle 1", .42f, 130), ("obstacle 2", .23f, 149), ("obstacle 3", .33f, 230) })
             {
-                yield return Drive(GameMode.KeinTempolimit, brake);
-                Spawn("obstacle 1", pc.transform.position.x, pc.transform.position.y, false);
+                S(g, "mode", GameMode.KeinTempolimit);
+                yield return Fresh(false, false);
+                engine = FindFirstObjectByType<CarSoundController>();
+                sound1 = engine.GetComponents<AudioSource>()[0];
+                sound2 = engine.GetComponents<AudioSource>()[1];
+                S(g, "kmh", kmh);
+                S(engine, "smoothKmh", (float) kmh);
+                yield return Frames(30);
+                float normal = sound1.pitch;
+                Spawn(prefab, pc.transform.position.x, pc.transform.position.y, false);
                 yield return Listen(1);
-                Check($"Kein Tempolimit always revs to the redline ({(brake ? "revs were falling" : "revs were rising")})", highest > 2.99f && lowest > 1.4f, Heard());
+                Check($"{prefab} in Kein Tempolimit at {kmh} km/h: the engine revs to the redline and back", highest > 2.99f && lowest > normal - .001f && Mathf.Abs(sound1.pitch - normal) < .001f && Mathf.Abs(without - seconds - .2f) < .08f, $"{normal:F2}, {Heard()}");
             }
-            yield return Drive(GameMode.Classic, false);
+            yield return Drive(false);
             Spawn("fuel can", pc.transform.position.x, pc.transform.position.y, false);
             yield return Listen(.5f);
             Check("a fuel can does not change the revs", without == 0, Heard());
@@ -653,7 +662,7 @@ public class BugFixProbe : Probe
             }
             Time.captureFramerate = 60;
             Check("revs at the redline do not cut off the crossfade", fading != F<AudioSource>(engine, "activeAudioSource") && atRestart >= 0 && atRestart < .1f, $"volume {atRestart:F2} at the restart of the clip");
-            yield return Drive(GameMode.Classic, false);
+            yield return Drive(false);
             Spawn("obstacle 1", pc.transform.position.x, pc.transform.position.y, false);
             yield return R(.15f);
             g.EndGame();

@@ -5,7 +5,7 @@ public class CarSoundController : MonoBehaviour
 {
     [SerializeField] private bool debugMode = false;
     [SerializeField] private GlobalSettings global;
-    [SerializeField] private AudioClip vollgasLoop; // seamless and with steady revs, twice as fast as the idle sound
+    [SerializeField] private AudioClip vollgasLoop; // for both modes without a speed limit: seamless, steady revs, twice as fast as the idle sound
     [SerializeField] private Animator bodyAnimator; // while it plays a hit, the tires have no grip
     private readonly float crossfadeDuration = 0.25f;
     private float volume;
@@ -29,12 +29,13 @@ public class CarSoundController : MonoBehaviour
     private bool slipping;
     private float slip; // 0 with full grip, 1 without any
     private float slipPitch;
-    // Vollgas only: km/h at the end of 4th to 8th gear. Every gear is 8 km/h longer than the one before,
-    // because the car also gains speed faster. So the time between two upshifts stays about the same.
-    private static readonly int[] gearEnds = { 170, 198, 234, 278, UIController.speedBarEnd };
-    private const int firstGear = 4;
-    private const float vollgasLowestPitch = 1.5f; // start of 4th gear
-    private const float vollgasHighestPitch = 2.25f; // end of every gear, Unity allows up to 3
+    // Without a speed limit: km/h at the end of 3rd to 8th gear. From 5th gear on, every gear is 8 km/h longer than
+    // the one before, because the car also gains speed faster. So the time between two upshifts stays about the same.
+    // Kein Tempolimit starts in 3rd gear, Vollgas in 4th.
+    private static readonly int[] gearEnds = { 150, 170, 198, 234, 278, UIController.speedBarEnd };
+    private const int firstGear = 3;
+    private const float fourthGearPitch = 1.5f; // at the start of the gear
+    private const float gearEndPitch = 2.25f; // the same in every gear, a hit still has room up to the redline
     private const float fadeInDuration = 1f;
     private bool followsSpeed;
     private float smoothKmh;
@@ -45,8 +46,8 @@ public class CarSoundController : MonoBehaviour
         SetAudioSources();
         volume = global.GetCarVolume();
         revs = activeAudioSource.pitch;
-        followsSpeed = global.GetMode() == GameMode.Vollgas;
-        activeAudioSource.volume = followsSpeed ? 0f : volume; // Vollgas starts at high revs, so it fades in
+        followsSpeed = global.HasNoSpeedLimit();
+        activeAudioSource.volume = followsSpeed ? 0f : volume; // the loop starts at high revs, so it fades in
     }
 
     void Start()
@@ -54,8 +55,7 @@ public class CarSoundController : MonoBehaviour
         if (followsSpeed)
         {
             smoothKmh = global.GetStartScore(); // the speed can still be the one of the last run here
-            currentGear = firstGear;
-            revs = vollgasLowestPitch;
+            revs = SelectGear();
             activeAudioSource.clip = vollgasLoop;
             activeAudioSource.Play();
             return;
@@ -110,7 +110,7 @@ public class CarSoundController : MonoBehaviour
 
         bool hit = !bodyAnimator.GetCurrentAnimatorStateInfo(0).IsName("Idle");
         if (hit && !slipping)
-            slipPitch = braking && global.GetMode() == GameMode.Classic ? lockedPitch : redlinePitch;
+            slipPitch = braking ? lockedPitch : redlinePitch; // without a speed limit the car never brakes
         slipping = hit;
         slip = Mathf.MoveTowards(slip, hit ? 1f : 0f, Time.deltaTime / (hit ? 0.1f : 0.2f));
 
@@ -124,17 +124,22 @@ public class CarSoundController : MonoBehaviour
         // The speed jumps by 1 km/h with every wave. With less smoothing the revs would rise in steps.
         smoothKmh = Mathf.SmoothDamp(smoothKmh, global.GetKmh(), ref kmhVelocity, 1f);
 
+        // only an upshift is fast enough to be limited by this, it takes 0.2 s
+        float shiftSpeed = (gearEndPitch - fourthGearPitch) / 0.2f;
+        revs = Mathf.MoveTowards(revs, SelectGear(), shiftSpeed * Time.deltaTime);
+    }
+
+    // returns the pitch that fits the speed in this gear
+    private float SelectGear()
+    {
         int upshifts = 0;
         while (upshifts < gearEnds.Length - 1 && smoothKmh >= gearEnds[upshifts])
             upshifts++;
         currentGear = firstGear + upshifts;
         int gearStart = upshifts == 0 ? global.GetStartScore() : gearEnds[upshifts - 1];
         // every gear starts a bit higher than the one before, and the last one stays at its highest pitch
-        float lowestPitch = vollgasLowestPitch + 0.075f * upshifts;
-        float pitch = Mathf.Lerp(lowestPitch, vollgasHighestPitch, Mathf.InverseLerp(gearStart, gearEnds[upshifts], smoothKmh));
-        // only an upshift is fast enough to be limited by this, it takes 0.2 s
-        float shiftSpeed = (vollgasHighestPitch - vollgasLowestPitch) / 0.2f;
-        revs = Mathf.MoveTowards(revs, pitch, shiftSpeed * Time.deltaTime);
+        float gearStartPitch = fourthGearPitch + 0.075f * (currentGear - 4);
+        return Mathf.Lerp(gearStartPitch, gearEndPitch, Mathf.InverseLerp(gearStart, gearEnds[upshifts], smoothKmh));
     }
 
     private void FadeIn()
