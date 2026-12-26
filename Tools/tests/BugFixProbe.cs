@@ -601,6 +601,90 @@ public class BugFixProbe : Probe
             var smoke = pc.GetComponentsInChildren<ParticleSystemRenderer>();
             var picture = F<Animator>(pc, "bodyAnimator");
             Check("the flames are behind the car and in front of the smoke", smoke.Length == 2 && picture.GetComponentsInChildren<SpriteRenderer>().Where(r => r.name.EndsWith("Flame")).All(r => r.sortingLayerID == smoke[0].sortingLayerID && r.sortingOrder > smoke[0].sortingOrder && r.sortingOrder < picture.GetComponent<SpriteRenderer>().sortingOrder));
+            // --- the fuel bar burns on the emergency lane
+            foreach (var mode in new[] { GameMode.Classic, GameMode.KeinTempolimit, GameMode.Vollgas })
+            {
+                S(g, "mode", mode);
+                Image bar = null, needle = null, flame = null;
+                IEnumerator Begin()
+                {
+                    yield return Fresh(false, false);
+                    bar = F<Image>(FindFirstObjectByType<UIController>(), "fuelBar");
+                    needle = bar.transform.Find("Needle").GetComponent<Image>();
+                    flame = bar.transform.Find("Flame").GetComponent<Image>();
+                    Call(pc, "Move", 1);
+                    yield return Frames(30);
+                }
+                string Look() => $"{ColorUtility.ToHtmlStringRGB(bar.color)} {(needle.color.a == 1 ? "line" : needle.color.a > 0 ? "fade" : "")}{(flame.color.a == 1 ? "flame" : flame.color.a > 0 ? "fade" : "")}";
+                const string normal = "D0102A line", burning = "FF7814 flame";
+                yield return Begin();
+                Check($"{mode}: the fuel bar is red next to the emergency lane", Lane == 1 && Look() == normal, Look());
+                // every fade: how many frames it took and the largest step of a frame
+                int fadeFrames = 0;
+                float jump = 0;
+                IEnumerator Fade(int frames)
+                {
+                    fadeFrames = 0;
+                    jump = 0;
+                    float before = flame.color.a;
+                    for (int i = 0; i < frames; i++)
+                    {
+                        yield return null;
+                        float now = flame.color.a;
+                        if (now != before)
+                            fadeFrames++;
+                        jump = Mathf.Max(jump, Mathf.Abs(now - before), Mathf.Abs(now + needle.color.a - 1));
+                        before = now;
+                    }
+                }
+                Call(pc, "Move", 1);
+                yield return Fade(3);
+                bool atOnce = Look().EndsWith("fadefade");
+                yield return Frames(12);
+                Check($"{mode}: it starts to burn as soon as the car changes to the emergency lane", Lane == 2 && atOnce && Look() == burning, Look());
+                var frames = new List<string>();
+                bool steady = true;
+                for (int i = 0; i < 40; i++)
+                {
+                    yield return null;
+                    frames.Add(flame.sprite.name[^1..]);
+                    steady &= Look() == burning;
+                }
+                string order = string.Concat(frames.Where((s, i) => i == 0 || s != frames[i - 1]));
+                Check($"{mode}: the flames loop", steady && "012301230123".Contains(order) && order.Length >= 8, order);
+                var barEdge = new Vector3[4];
+                var flameEdge = new Vector3[4];
+                bar.rectTransform.GetWorldCorners(barEdge);
+                flame.rectTransform.GetWorldCorners(flameEdge);
+                float level = Mathf.InverseLerp(flameEdge[0].y, flameEdge[1].y, barEdge[1].y);
+                Check($"{mode}: the flames sit on the level and are cut off at the window", Mathf.Abs(level - .25f) < .001f && flame.GetComponentInParent<RectMask2D>() != null && flameEdge[0].x < barEdge[0].x && flameEdge[2].x > barEdge[2].x, $"{level:F3}");
+                Call(pc, "Move", 1); // there is no lane further right
+                yield return Frames(2);
+                Check($"{mode}: steering against the edge keeps it burning", Look() == burning, Look());
+                Call(pc, "Move", -1);
+                yield return Fade(20);
+                Check($"{mode}: it fades to red after leaving", Look() == normal && fadeFrames >= 11 && fadeFrames <= 14 && jump < .1f, $"{Look()}, {fadeFrames} frames, steps up to {jump:F2}");
+                Call(pc, "Move", 1);
+                yield return Fade(6);
+                float half = flame.color.a, first = jump;
+                Call(pc, "Move", -1);
+                yield return Fade(20);
+                Check($"{mode}: a short visit fades back without a jump", half > .2f && half < .7f && first < .1f && jump < .1f && Look() == normal, $"{half:F2}, steps up to {Mathf.Max(first, jump):F2}, {Look()}");
+                Call(pc, "Move", 1);
+                yield return Frames(15);
+                string back = Look();
+                S(pc, "health", 10);
+                HitNow("obstacle 2");
+                yield return Frames(18);
+                Check($"{mode}: a crash ends the fire", back == burning && !g.IsRunning() && Look() == normal, $"{back}, {Look()}");
+                yield return Begin();
+                Call(pc, "Move", 1);
+                S(pc, "fuel", 5);
+                yield return Frames(30);
+                Check($"{mode}: an empty tank ends the fire", !g.IsRunning() && Look() == normal, Look());
+            }
+            S(g, "mode", GameMode.Classic);
+            yield return Fresh(false, false);
             Spawn("obstacle 1", pc.transform.position.x, pc.transform.position.y, false);
             yield return Watch(4);
             Call(pc, "Move", 1);

@@ -17,6 +17,7 @@ public class UIController : MonoBehaviour
     [SerializeField] private Animator healthIconAnimator;
     [SerializeField] private Image fuelBar;
     [SerializeField] private Animator fuelIconAnimator;
+    [SerializeField] private Animator fuelBarAnimator;
     [SerializeField] private GameObject scoreUI;
     [SerializeField] private GameObject speedUnit;
     [SerializeField] private DeathScreenController deathScreen;
@@ -135,6 +136,12 @@ public class UIController : MonoBehaviour
             fuelIconAnimator.SetTrigger("StopPulse");
             fuelIconPulsing = false;
         }
+    }
+
+    // the emergency lane costs a lot of fuel: the bar turns orange and burns down
+    public void ShowFuelBurning(bool burning)
+    {
+        fuelBarAnimator.SetBool("burning", burning);
     }
 
     // obstacle: what the car crashed into, null if it ran out of fuel

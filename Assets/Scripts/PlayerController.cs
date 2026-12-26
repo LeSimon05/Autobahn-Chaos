@@ -90,6 +90,7 @@ public class PlayerController : MonoBehaviour
         global.EndGame(obstacle != null);
         foreach (ParticleSystem exhaust in GetComponentsInChildren<ParticleSystem>())
             exhaust.Stop();
+        canvasUI.ShowFuelBurning(false);
         canvasUI.ShowDeathScreen(obstacle);
     }
 
@@ -150,6 +151,7 @@ public class PlayerController : MonoBehaviour
             drivingOnEmergencyLane = true;
         else
             drivingOnEmergencyLane = false;
+        canvasUI.ShowFuelBurning(drivingOnEmergencyLane);
     }
 
     private IEnumerator SlideToX(float targetX, float duration, int dir)

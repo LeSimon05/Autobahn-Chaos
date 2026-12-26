@@ -27,7 +27,7 @@ Scenes: `MainMenu` (first in the build) and `GameScene`. All scripts are in `Ass
 | `PlayerController` | Steering, lane change animation, fuel, damage, sounds and animations of hits and refueling, end of the run |
 | `ObstacleSpawnerController`, `ObstacleController` | Spawn waves, count the score (one point per wave), move and remove obstacles |
 | `MapScrolling`, `CameraController` | Endless road, camera size fitted to the road width, vertical shake |
-| `UIController`, `ScoreUIController` | Cluster: health bar (speed bar in Vollgas), fuel bar, score digits |
+| `UIController`, `ScoreUIController` | Cluster: health bar (speed bar in Vollgas), fuel bar (burns on the emergency lane, which costs a lot of fuel), score digits |
 | `DeathScreenController`, `SignButton` | Autobahn sign after the run, its input lock and its two buttons |
 | `CarSoundController` | Engine sound with simulated gears, crossfades between two AudioSources. In the two fast modes the gears follow the speed, never shift down, and one seamless clip loops instead. A hit costs grip for a moment: the revs jump to the redline, or drop while the car brakes in Classic |
 | `SkidMarks` | Skid marks of the rear wheels after a hit: straight while the car brakes (only in Classic), otherwise a slalom. They follow the way of the wheels, so a lane change bends them |
@@ -50,6 +50,7 @@ Obstacle prefabs: `obstacle 1` is the pothole (Tier 1, most damage), `obstacle 2
 - The inactive `Score` text in the canvas is not leftover: `UIController` stores the score in it.
 - The Animator writes its values every frame. Code that changes an animated property has to do it in `LateUpdate` (see `ButtonController`) or change a parent (`Logo Area` shrinks the logo on short screens).
 - The health and fuel bars are plain colored images that slide down behind `Foreground` (`Cluster.png`). The transparent windows in that texture mask them, so the texture and the bar positions belong together.
+- `Fuel Bar.controller` animates the color of the fuel bar, its white line and the flames on it. The normal colors are in the clip `Fuel Idle`, not in the scene, because Unity only fades between two clips. The mask on `FuelBar Empty` cuts the flames off at the window, otherwise they stick out of the cluster when the tank is full.
 - In Vollgas `UIController` swaps that texture for `Cluster Speed.png`, and `healthBar` shows the speed. The numbers 150 to 330 (the end of the scale in a BMW M4 G82 LCI) are drawn into the texture, so they have to match `vollgasStartKmh` in `GlobalSettings` and `speedBarEnd` in `UIController`.
 - The road is exactly as wide as the screen. Anything that moves the camera sideways shows its edge.
 - White overlays look brighter than their alpha suggests, because Unity blends in linear color space.
@@ -94,6 +95,7 @@ They report whether the result is the same as the file in the project. Right now
 | `Exhaust Flame` (8 frames) | 128 x 32 | 4 |
 | `map` | 425 x 800 | 4 |
 | `Cluster`, `Cluster Speed` | 200 x 100 | 5.4 |
+| `Fuel Flame` (4 frames, stretched to 5.4 in the game) | 192 x 16 | 5 |
 | `Pedals` | 200 x 200 | 5.4 |
 | `Logo Background` | 200 x 150 | 5.4 |
 | `Logo Wheel` | 50 x 50 | 5.4 |
