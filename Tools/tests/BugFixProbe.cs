@@ -10,7 +10,7 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UI;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
-[DefaultExecutionOrder(10000)] // Part A: pedals, window resize, music and engine sound. Part B: steering, fuel, damage, spawning, score.
+[DefaultExecutionOrder(10000)] // Part A: pedals, window resize, music and engine sound. Part B: steering, fuel, damage, skid marks, spawning, score.
 public class BugFixProbe : Probe
 {
     Transform watch; float drawn; void LateUpdate()
@@ -668,6 +668,144 @@ public class BugFixProbe : Probe
             g.EndGame();
             yield return R(.6f);
             Check("the end of the run during a hit silences the engine", !sound1.isPlaying && !sound2.isPlaying, $"{sound1.volume} {sound2.volume}");
+            // --- skid marks
+            SkidMarks skid = null;
+            List<Vector3> marks = null; // four corners per row, left and right wheel take turns
+            Transform road = null;
+            IEnumerator Ready(GameMode mode, bool brake)
+            {
+                if (mode == GameMode.Classic)
+                    yield return Drive(brake);
+                else
+                {
+                    S(g, "mode", mode);
+                    yield return Fresh(false, false);
+                }
+                skid = FindFirstObjectByType<SkidMarks>();
+                marks = F<List<Vector3>>(skid, "vertices");
+                road = FindFirstObjectByType<MapScrolling>().transform;
+                yield return Frames(30);
+            }
+            void HitNow(string prefab) => Spawn(prefab, pc.transform.position.x, pc.transform.position.y, false);
+            float[] Way() => marks.Where((_, i) => i % 8 == 0).Select(corner => corner.x).ToArray(); // of the left wheel, the oldest row first
+            float Span(float[] way) => way.Length == 0 ? 0 : way.Max() - way.Min();
+            int Turns(float[] way) // how often it changes between left and right
+            {
+                int turns = 0, side = 0;
+                float middle = (way.Max() + way.Min()) / 2;
+                foreach (float x in way)
+                {
+                    int now = x > middle + .1f ? 1 : x < middle - .1f ? -1 : side;
+                    if (side != 0 && now != side)
+                        turns++;
+                    side = now;
+                }
+                return turns;
+            }
+            float OffGrid() // distance to the pixels of the road, in pixels
+            {
+                float rows = (marks[0].y + skid.transform.position.y - road.position.y) / .04f;
+                return Mathf.Abs(rows - Mathf.Round(rows));
+            }
+            float startedAt = 0; // of the marks on the road, compared with the rear axle in the frame of the collision
+            int early = 0;
+            IEnumerator Collide(string prefab)
+            {
+                int health = F<int>(pc, "health");
+                HitNow(prefab);
+                while (F<int>(pc, "health") == health)
+                    yield return null;
+                yield return null;
+                early = marks.Count;
+                float axle = pc.transform.parent.position.y - 1.3f - skid.transform.position.y;
+                yield return Frames(3);
+                startedAt = marks.Count == 0 ? 99 : marks[0].y - axle;
+            }
+            var lengths = new List<float>();
+            foreach (string prefab in new[] { "obstacle 2", "obstacle 3", "obstacle 1" })
+                foreach (bool brake in new[] { false, true })
+                {
+                    yield return Ready(GameMode.Classic, brake);
+                    yield return Collide(prefab);
+                    Check($"{prefab} on the {(brake ? "brake" : "gas")}: the skid marks start at the collision", early == 0 && Mathf.Abs(startedAt) < .05f, $"{early} before, {startedAt:F3} units off");
+                    yield return Frames(60);
+                    var way = Way();
+                    if (!brake)
+                        lengths.Add(way.Length * .04f);
+                    Check($"{prefab} on the {(brake ? "brake: straight" : "gas: slalom")} skid marks", way.Length > 80 && (brake ? Span(way) < .001f : Mathf.Abs(Span(way) - .4f) < .05f && Turns(way) >= 2), $"{way.Length} rows, {Span(way):F2} wide, {(way.Length == 0 ? 0 : Turns(way))} turns");
+                }
+            Check("the skid marks get longer with the animation: cone, branch, pothole", lengths[0] < lengths[1] && lengths[1] < lengths[2], string.Join(" ", lengths.Select(l => l.ToString("F1"))));
+            foreach (var (mode, brake) in new[] { (GameMode.Classic, true), (GameMode.Classic, false), (GameMode.KeinTempolimit, false) })
+                foreach (int direction in new[] { -1, 1 })
+                    foreach (int frames in new[] { 3, 10 }) // the lane change takes 12
+                    {
+                        yield return Ready(mode, brake);
+                        Call(pc, "Move", direction);
+                        yield return Frames(frames);
+                        HitNow("obstacle 2");
+                        yield return Frames(50);
+                        var way = Way();
+                        float bend = way.Length == 0 ? 0 : (way.Skip(way.Length / 2).Average() - way.Take(10).Average()) * direction;
+                        Check($"{mode}, hit in frame {frames} of a lane change to the {(direction < 0 ? "left" : "right")}, {(brake ? "brake" : "gas")}: the marks come from the old lane", bend > .5f && bend < g.GetLaneWidth() + .6f, $"{bend:F2} units");
+                    }
+            yield return Ready(GameMode.KeinTempolimit, false);
+            HitNow("fuel can");
+            yield return Frames(20);
+            Check("a fuel can leaves no skid marks", marks.Count == 0, marks.Count);
+            HitNow("obstacle 2");
+            yield return Frames(40);
+            int firstMarks = marks.Count;
+            Vector3 mark = marks[0] + skid.transform.position;
+            float roadBefore = road.position.y, offGrid = OffGrid();
+            yield return Frames(20);
+            float moved = mark.y - marks[0].y - skid.transform.position.y;
+            Check("the skid marks lie on the road and in its pixels", offGrid < .02f && OffGrid() < .02f && moved > 4 && Mathf.Abs(Mathf.DeltaAngle(moved / 32 * 360, (roadBefore - road.position.y) / 32 * 360)) < .02f && marks.Count == firstMarks, $"{moved:F3} units, road {roadBefore - road.position.y:F3}, {offGrid:F3} {OffGrid():F3} pixels off");
+            HitNow("obstacle 2");
+            yield return Frames(40);
+            Check("marks that are still visible stay after the next hit", marks.Count > firstMarks * 3 / 2, $"{firstMarks} -> {marks.Count}");
+            yield return Frames(180);
+            HitNow("obstacle 2");
+            yield return Frames(40);
+            Check("marks that are off the screen are removed", Mathf.Abs(marks.Count - firstMarks) < 80 && OffGrid() < .02f, $"{firstMarks} -> {marks.Count}, {OffGrid():F3} pixels off");
+            yield return Ready(GameMode.KeinTempolimit, false);
+            HitNow("obstacle 1");
+            yield return Frames(8);
+            S(pc, "fuel", 0);
+            yield return Frames(3);
+            int atEnd = marks.Count;
+            yield return Frames(60);
+            Check("without fuel the skid marks end with the car", !g.IsRunning() && atEnd > 0 && marks.Count == atEnd, $"{atEnd} -> {marks.Count}");
+            foreach (var (mode, brake, steer) in new[] { (GameMode.Vollgas, false, 0), (GameMode.Vollgas, false, 1), (GameMode.Classic, true, 0) })
+            {
+                yield return Ready(mode, brake);
+                S(pc, "health", 10);
+                if (steer != 0)
+                {
+                    Call(pc, "Move", steer);
+                    yield return Frames(6);
+                }
+                var other = Spawn("obstacle 3", 5, 9, true);
+                int kmh = g.GetKmh();
+                var car = pc.transform.parent;
+                float carX = car.position.x, target = steer * g.GetLaneWidth();
+                yield return Collide("obstacle 1");
+                float roadY = road.position.y, otherY = other.transform.position.y, expected = g.GetSpeed() * GlobalSettings.skidDuration / 2;
+                yield return Frames(45);
+                var way = Way();
+                float skidY = skid.transform.position.y, end = marks.Count == 0 ? 0 : marks[^2].y + skidY, left = roadY - road.position.y, stoppedAt = car.position.x;
+                int count = marks.Count;
+                Check($"{mode}, {(brake ? "brake" : "gas")}{(steer != 0 ? ", lane change" : "")}: the wreck skids on from the collision", !g.IsRunning() && early == 0 && Mathf.Abs(startedAt) < .05f && left > expected * .5f && left < expected && Mathf.Abs(left - (otherY - other.transform.position.y)) < .001f && Mathf.Abs(way.Length * .04f - expected) < .4f, $"{way.Length * .04f:F2} of {expected:F2} units, {startedAt:F3} off");
+                Check($"{mode}, {(brake ? "brake" : "gas")}{(steer != 0 ? ", lane change" : "")}: it only drifts towards the new lane", steer == 0 ? stoppedAt == carX : stoppedAt > carX + .5f && stoppedAt <= target + .001f, $"{carX:F2} -> {stoppedAt:F2} of {target:F2}");
+                yield return Frames(40);
+                string shape = brake ? "straight" : steer != 0 ? "bent" : "slalom";
+                float bend = way.Length == 0 ? 0 : way.Last() - way.First();
+                bool fits = brake ? Span(way) < .001f : steer != 0 ? bend > .5f : Turns(way) >= 2 && Span(way) < .45f;
+                Check($"{mode}: the last hit leaves {shape} marks behind the car and they stay", fits && Mathf.Abs(end - (car.position.y - 1.3f)) < .1f && marks.Count == count && skid.transform.position.y == skidY && car.position.x == stoppedAt && g.GetKmh() == kmh, $"{way.Length} rows up to {end:F2}, {Span(way):F2} wide");
+            }
+            yield return Ready(GameMode.Vollgas, false);
+            Check("the next run starts without skid marks", marks.Count == 0 && skid.GetComponent<MeshFilter>().sharedMesh.bounds.size == Vector3.zero, marks.Count);
+            Check("the shader of the skid marks is loaded before the first hit", skid.GetComponent<MeshFilter>().sharedMesh.vertexCount == 3 && skid.GetComponent<MeshRenderer>().isVisible);
+            S(g, "mode", GameMode.Classic);
             // --- spawning and score
             PlayModeWindow.SetCustomRenderingResolution(540, 960, "probe");
             yield return Frames(3);

@@ -119,6 +119,12 @@ public class CarSoundController : MonoBehaviour
         inactiveAudioSource.pitch = pitch;
     }
 
+    // only the sound of the engine tells whether the car brakes, its speed stays the same
+    public bool IsBraking()
+    {
+        return braking;
+    }
+
     private void FollowSpeed()
     {
         // The speed jumps by 1 km/h with every wave. With less smoothing the revs would rise in steps.

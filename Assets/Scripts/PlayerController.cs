@@ -36,6 +36,7 @@ public class PlayerController : MonoBehaviour
     private Coroutine rotationCoroutine;
     private Coroutine wobbleCoroutine;
     private float currentAngle = 0f;
+    private const float maxSkidSideways = 1.2f;
     [SerializeField] private Transform pivotPoint;
     [SerializeField] private AudioSource hitSource;
     [SerializeField] private AudioClip potholeHit;
@@ -85,7 +86,7 @@ public class PlayerController : MonoBehaviour
     // obstacle: what the car crashed into, null if it ran out of fuel
     private void EndGame(string obstacle)
     {
-        global.EndGame();
+        global.EndGame(obstacle != null);
         foreach (ParticleSystem exhaust in GetComponentsInChildren<ParticleSystem>())
             exhaust.Stop();
         canvasUI.ShowDeathScreen(obstacle);
@@ -246,6 +247,22 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    // A crash during a lane change: the wreck still slides a bit towards the new lane. It loses this speed sooner than
+    // the one along the road, so its way bends.
+    private IEnumerator SkidSideways()
+    {
+        Vector3 start = parent.position;
+        float distance = Mathf.Clamp(lane * global.GetLaneWidth() - start.x, -maxSkidSideways, maxSkidSideways);
+        float elapsed = 0f;
+        while (distance != 0f && elapsed < GlobalSettings.skidDuration)
+        {
+            yield return null;
+            elapsed += Time.deltaTime;
+            float remaining = 1f - Mathf.Clamp01(elapsed / GlobalSettings.skidDuration);
+            parent.position = start + Vector3.right * (distance * (1f - Mathf.Pow(remaining, 4f)));
+        }
+    }
+
     void OnTriggerEnter2D(Collider2D collision)
     {
         if (godMode || !global.IsRunning())
@@ -287,7 +304,8 @@ public class PlayerController : MonoBehaviour
 
         if (health <= 0)
         {
-            StopAllCoroutines(); // the wreck stays where it is
+            StopAllCoroutines(); // the wreck keeps its angle
+            StartCoroutine(SkidSideways());
             bool leansRight = Mathf.DeltaAngle(0f, transform.eulerAngles.z) < 0f; // during a lane change
             bodyAnimator.SetTrigger(leansRight ? "wreck right" : "wreck left");
             EndGame(obstacle);

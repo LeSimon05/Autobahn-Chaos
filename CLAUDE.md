@@ -30,11 +30,12 @@ Scenes: `MainMenu` (first in the build) and `GameScene`. All scripts are in `Ass
 | `UIController`, `ScoreUIController` | Cluster: health bar (speed bar in Vollgas), fuel bar, score digits |
 | `DeathScreenController`, `SignButton` | Autobahn sign after the run, its input lock and its two buttons |
 | `CarSoundController` | Engine sound with simulated gears, crossfades between two AudioSources. In the two fast modes the gears follow the speed, never shift down, and one seamless clip loops instead. A hit costs grip for a moment: the revs jump to the redline, or drop while the car brakes in Classic |
+| `SkidMarks` | Skid marks of the rear wheels after a hit: straight while the car brakes (only in Classic), otherwise a slalom. They follow the way of the wheels, so a lane change bends them |
 | `MainMenu/AudioController` | Background music with fades, survives the scene change |
 | `MainMenu/ModeSign` | Sign that shows the game mode, a click selects the next one |
 | `MainMenu/*` (others) | Pedal buttons, settings menu, chain of intro animations |
 
-Obstacle prefabs: `obstacle 1` is the pothole (Tier 1, most damage), `obstacle 2` the cone (Tier 3), `obstacle 3` the branch (Tier 2). The tag decides the damage, the hit sound, the animation and the text on the death screen. The hit that ends the run only plays the crash sound of the death screen, and the car stays turned as a wreck.
+Obstacle prefabs: `obstacle 1` is the pothole (Tier 1, most damage), `obstacle 2` the cone (Tier 3), `obstacle 3` the branch (Tier 2). The tag decides the damage, the hit sound, the animation and the text on the death screen. The hit that ends the run only plays the crash sound of the death screen, and the car skids on for half a second and stays turned as a wreck. Without fuel it stops at once.
 
 ## Traps
 
@@ -43,7 +44,9 @@ Obstacle prefabs: `obstacle 1` is the pothole (Tier 1, most damage), `obstacle 2
 - The intro of the menu is a chain: `AnimationIdleBehaviour` on the last state of a controller sends `Start` to the next entries of `animators` in `MainMenuUIController`. The order of that list matters. `Background.controller` has two of these behaviours, because it starts both pedals and the mode sign.
 - The clip `Sign Flip` changes the text of the mode sign with an animation event (`UpdateTexts`), so without the event the sign keeps the old name.
 - `GetBackgroundMusic()` is null when `GameScene` is started directly.
-- The picture of the car is `Body`, a child of `Main Car` with its own Animator (`Car Body.controller`). Steering turns `Main Car` with the collider, the hits only animate `Body`, so they never move the collider. The triggers have the names that `PlayerController` gives the obstacles. `CarSoundController` treats every state except `Idle` as a loss of grip, so a longer clip also makes the engine sound longer.
+- Everything that lies on the road moves with `GetRoadSpeed()` of `GlobalSettings`, also `SkidMarks`. It is not 0 yet right after a crash, although `IsRunning()` is already false.
+- The picture of the car is `Body`, a child of `Main Car` with its own Animator (`Car Body.controller`). Steering turns `Main Car` with the collider, the hits only animate `Body`, so they never move the collider. The triggers have the names that `PlayerController` gives the obstacles. `CarSoundController` and `SkidMarks` treat every state except `Idle` as a loss of grip, so a longer clip also makes the engine sound and the skid marks longer.
+- The skid marks are a mesh with one row per pixel of the road. The 2D shader for meshes ignores vertex colors, so the four strengths are columns in `Skid Mark.png`. Its sizes are also in `SkidMarks.cs` and `skid_mark.py`.
 - The inactive `Score` text in the canvas is not leftover: `UIController` stores the score in it.
 - The Animator writes its values every frame. Code that changes an animated property has to do it in `LateUpdate` (see `ButtonController`) or change a parent (`Logo Area` shrinks the logo on short screens).
 - The health and fuel bars are plain colored images that slide down behind `Foreground` (`Cluster.png`). The transparent windows in that texture mask them, so the texture and the bar positions belong together.
@@ -94,7 +97,7 @@ They report whether the result is the same as the file in the project. Right now
 | `Logo Background` | 200 x 150 | 5.4 |
 | `Logo Wheel` | 50 x 50 | 5.4 |
 | `Logo` | 200 x 200 | 5 |
-| `Cluster Icons`, `numbers`, `Sign`, `Sign Button`, `UI Frame` | file size | 1 |
+| `Cluster Icons`, `numbers`, `Sign`, `Sign Button`, `Skid Mark`, `UI Frame` | file size | 1 |
 
 - Light comes from the top left: lit upper and left edges, dark lower and right edges, three to five tones per material.
 - When redrawing, keep file size, outline and the `.meta` file (slicing, pivot, GUID). The colliders in the prefabs follow the outline.

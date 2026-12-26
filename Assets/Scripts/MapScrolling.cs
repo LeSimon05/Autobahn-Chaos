@@ -15,11 +15,12 @@ public class MapScrolling : MonoBehaviour
 
     void LateUpdate()
     {
-        if (!global.IsRunning() && !scrollConstantly)
+        float speed = scrollConstantly ? global.GetSpeed() : global.GetRoadSpeed();
+        if (speed == 0f)
             return;
 
         Transform transform = GetComponent<Transform>();
-        transform.Translate(Vector2.down * global.GetSpeed() * Time.deltaTime);
+        transform.Translate(Vector2.down * speed * Time.deltaTime);
         
         if (transform.position.y < -32)
             transform.position = new Vector2(transform.position.x, transform.position.y + 32);

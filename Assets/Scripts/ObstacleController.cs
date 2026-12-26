@@ -7,10 +7,11 @@ public class ObstacleController : MonoBehaviour
 
     void LateUpdate()
     {
-        if (!global.IsRunning())
+        float speed = global.GetRoadSpeed();
+        if (speed == 0f)
             return;
 
-        transform.Translate(Vector2.down * global.GetSpeed() * Time.deltaTime);
+        transform.Translate(Vector2.down * speed * Time.deltaTime);
         
         Vector2 cameraBounds = Camera.main.ScreenToWorldPoint(new Vector2(Screen.width, Screen.height));
         if (transform.position.y < -cameraBounds.y * 2)

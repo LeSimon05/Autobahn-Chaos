@@ -24,6 +24,8 @@ public class GlobalSettings : ScriptableObject
     private float mapWidth = 16.875f;
     private float laneWidth = 3.25f;
     [System.NonSerialized] private bool running = true; // otherwise the Editor keeps a game over for the next play session
+    public const float skidDuration = 0.5f; // how long the car still moves after the last hit
+    [System.NonSerialized] private float skidEnd;
     private int playerYPosition = -2;
     private AudioController backgroundMusic;
     private float musicVolume = 1f;
@@ -51,6 +53,12 @@ public class GlobalSettings : ScriptableObject
     public float GetSpeedFactor()
     {
         return kmh / (float) normalKmh;
+    }
+
+    // Everything that lies on the road moves with this speed. It falls to 0 after the last hit.
+    public float GetRoadSpeed()
+    {
+        return running ? GetSpeed() : GetSpeed() * Mathf.Clamp01((skidEnd - Time.time) / skidDuration);
     }
 
     public int GetKmh()
@@ -137,10 +145,12 @@ public class GlobalSettings : ScriptableObject
         SceneManager.LoadScene("MainMenu");
     }
 
-    public void EndGame()
+    // a crashed car skids a bit further, without fuel it stops at once
+    public void EndGame(bool crashed = false)
     {
         Debug.Log("Game Over!");
         running = false;
+        skidEnd = crashed ? Time.time + skidDuration : 0f;
     }
     
     public int GetPlayerYPosition()
