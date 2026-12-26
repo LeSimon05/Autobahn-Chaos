@@ -1,4 +1,5 @@
-"""Makes the sounds of a hit that leaves some health: "Hit Pothole.wav", "Hit Branch.wav" and "Hit Cone.wav".
+"""Makes the sounds of a hit that leaves some health: "Hit Pothole.wav", "Hit Branch.wav" and "Hit Cone.wav". Also makes
+"Refuel.wav" for a collected fuel can.
 
 The hit that ends the run has its own sound, Crash.wav from sign_and_crash.py.
 """
@@ -103,6 +104,33 @@ def cone(rnd, x):
             add(x, start, tone(hz * higher, decay, hz * .35), level * gain)
 
 
+def bubble(hz, decay, rise):
+    """Air that comes up through the fuel: a soft tone that gets higher while it fades out"""
+    values, phase = [], 0
+    for i in range(round(decay * 7 * RATE)):
+        t = i / RATE
+        phase += tau * hz * (1 + rise * (1 - math.exp(-t / decay))) / RATE
+        values.append(math.sin(phase) * min(1, t / .008) * math.exp(-t / decay))
+    return values
+
+
+def refuel(rnd, x):
+    both = random.Random(8)  # the same bubbles on both sides
+    # the fuel gurgles into the tank, and the air above it sounds higher the fuller it gets
+    for i in range(5):
+        start, hz = .015 + i * .085, 215 * 1.19 ** i
+        add(x, start, bubble(hz, .034, .75), 1)
+        add(x, start, bubble(hz * 2.3, .016, .5), .3)
+        for _ in range(3):
+            add(x, start + both.uniform(.01, .07), bubble(hz * both.uniform(3, 4.5), .008, .6), .13)
+        splash = noise(rnd, round(.09 * RATE), 500 * 1.15 ** i, 1500 * 1.15 ** i)
+        add(x, start, [v * math.sin(math.pi * j / len(splash)) ** 2 for j, v in enumerate(splash)], .07)
+    # the two bursts of the flames, at the same time as in "Exhaust Flames.anim"
+    for start, length, level in (.03, .17, .34), (.2, .22, .22):
+        roar = noise(rnd, round(length * RATE), 60, 520)
+        add(x, start, [v * min(1, j / RATE / .012) * (1 - j / len(roar)) ** 1.5 for j, v in enumerate(roar)], level)
+
+
 def save(name, seconds, peak, drive, seed, make, highest=None, quieter=0, around=None):
     count = round(seconds * RATE)
     channels = []
@@ -132,3 +160,4 @@ def save(name, seconds, peak, drive, seed, make, highest=None, quieter=0, around
 save('Hit Pothole', .7, .543, 1.8, 1, pothole, highest=700, quieter=5, around=car_around)
 save('Hit Branch', .45, .72, 1.1, 3, branch)
 save('Hit Cone', .35, .45, 1.1, 5, cone)
+save('Refuel', .62, .4, 1.1, 7, refuel)

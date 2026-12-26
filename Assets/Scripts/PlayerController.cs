@@ -42,6 +42,7 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private AudioClip potholeHit;
     [SerializeField] private AudioClip branchHit;
     [SerializeField] private AudioClip coneHit;
+    [SerializeField] private AudioClip refuelSound;
     [SerializeField] private Animator bodyAnimator; // only moves the picture of the car, not its collider
 
     void Start()
@@ -263,6 +264,12 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    private void PlaySound(AudioClip sound)
+    {
+        hitSource.volume = global.GetCarVolume();
+        hitSource.PlayOneShot(sound);
+    }
+
     void OnTriggerEnter2D(Collider2D collision)
     {
         if (godMode || !global.IsRunning())
@@ -293,6 +300,8 @@ public class PlayerController : MonoBehaviour
             case "Fuel Can":
                 fuel = 100;
                 canvasUI.UpdateFuel(fuel);
+                PlaySound(refuelSound);
+                bodyAnimator.SetTrigger("refuel"); // flames out of the exhaust
                 Destroy(collision.gameObject);
                 break;
         }
@@ -312,8 +321,7 @@ public class PlayerController : MonoBehaviour
         }
         else if (hitSound != null) // the last hit has its own sound on the death screen
         {
-            hitSource.volume = global.GetCarVolume();
-            hitSource.PlayOneShot(hitSound);
+            PlaySound(hitSound);
             bodyAnimator.SetTrigger(obstacle); // the triggers have the names of the obstacles
         }
     }

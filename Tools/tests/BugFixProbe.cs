@@ -350,6 +350,15 @@ public class BugFixProbe : Probe
             g.SetCarVolume(1);
             Check("hits follow the car volume", levels.SequenceEqual(new[] { 1f, .4f, 0f }), string.Join(" ", levels.Select(level => level.ToString("F2"))));
             yield return Fresh(false, false);
+            Check("the refueling sound is loaded before the first fuel can", F<AudioClip>(pc, "refuelSound").loadState == AudioDataLoadState.Loaded);
+            foreach (string hit in clips.Values)
+                S(pc, hit, null); // so only the refueling can be heard
+            g.SetCarVolume(.4f);
+            yield return Touch("fuel can");
+            Check("a fuel can plays the refueling sound with the car volume", heard && hits.volume == .4f, $"{heard} {hits.volume}");
+            g.SetCarVolume(1);
+            yield return Fresh(false, false);
+            S(pc, "refuelSound", null);
             yield return Touch("fuel can");
             Check("a fuel can makes no hit sound", !heard, heard);
             S(pc, "health", 10);
@@ -553,6 +562,45 @@ public class BugFixProbe : Probe
             Spawn("fuel can", pc.transform.position.x, pc.transform.position.y, false);
             yield return Watch(20);
             Check("a fuel can does not shake the car", played == "" && strongest == 0, $"{played} {strongest}");
+            // --- flames out of the exhaust after refueling
+            foreach (var mode in new[] { GameMode.Classic, GameMode.KeinTempolimit, GameMode.Vollgas })
+            {
+                S(g, "mode", mode);
+                yield return Fresh(false, false);
+                var flames = F<Animator>(pc, "bodyAnimator").GetComponentsInChildren<SpriteRenderer>().Where(r => r.name.EndsWith("Flame")).ToArray();
+                var shown = new List<string>();
+                IEnumerator Burn(int frames)
+                {
+                    shown.Clear();
+                    for (int i = 0; i < frames; i++)
+                    {
+                        yield return null;
+                        shown.Add(string.Join("|", flames.Select(r => r.sprite == null ? "" : r.sprite.name)));
+                    }
+                }
+                string Order() => string.Concat(shown.Where((s, i) => i == 0 || s != shown[i - 1]).Select(s => s == "|" ? "-" : s.Split('|')[0] == s.Split('|')[1] ? s[^1..] : "?"));
+                yield return Burn(5);
+                Check($"{mode}: no flames without a fuel can", flames.Length == 2 && Order() == "-", $"{flames.Length} {Order()}");
+                Spawn("fuel can", pc.transform.position.x, pc.transform.position.y, false);
+                yield return Burn(45);
+                int burning = shown.Count(s => s != "|");
+                Check($"{mode}: a fuel can lights both flames for a moment", Order() == "-01234567-" && burning >= 22 && burning <= 27, $"{Order()}, {burning} frames");
+                Spawn("fuel can", pc.transform.position.x, pc.transform.position.y, false);
+                yield return Burn(12);
+                Spawn("fuel can", pc.transform.position.x, pc.transform.position.y, false);
+                yield return Burn(45);
+                Check($"{mode}: the next fuel can starts the flames again", Order().EndsWith("01234567-") && Order().Count(c => c == '0') == 1, Order());
+                Spawn("fuel can", pc.transform.position.x, pc.transform.position.y, false);
+                yield return Burn(8);
+                Spawn("obstacle 2", pc.transform.position.x, pc.transform.position.y, false);
+                yield return Burn(45);
+                Check($"{mode}: a hit does not stop the flames, and they go out", Order().EndsWith("67-") && !Order().Contains("0") && g.IsRunning() != g.EndsWithFirstHit(), Order());
+            }
+            S(g, "mode", GameMode.Classic);
+            yield return Fresh(false, false);
+            var smoke = pc.GetComponentsInChildren<ParticleSystemRenderer>();
+            var picture = F<Animator>(pc, "bodyAnimator");
+            Check("the flames are behind the car and in front of the smoke", smoke.Length == 2 && picture.GetComponentsInChildren<SpriteRenderer>().Where(r => r.name.EndsWith("Flame")).All(r => r.sortingLayerID == smoke[0].sortingLayerID && r.sortingOrder > smoke[0].sortingOrder && r.sortingOrder < picture.GetComponent<SpriteRenderer>().sortingOrder));
             Spawn("obstacle 1", pc.transform.position.x, pc.transform.position.y, false);
             yield return Watch(4);
             Call(pc, "Move", 1);

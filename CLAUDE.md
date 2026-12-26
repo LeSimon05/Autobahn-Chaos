@@ -24,7 +24,7 @@ Scenes: `MainMenu` (first in the build) and `GameScene`. All scripts are in `Ass
 | Script | Role |
 |---|---|
 | `GlobalSettings` | ScriptableObject shared by both scenes: game mode, speed, lane and map width, running state, volumes, best score of each mode, scene changes |
-| `PlayerController` | Steering, lane change animation, fuel, damage, hit sounds and animations, end of the run |
+| `PlayerController` | Steering, lane change animation, fuel, damage, sounds and animations of hits and refueling, end of the run |
 | `ObstacleSpawnerController`, `ObstacleController` | Spawn waves, count the score (one point per wave), move and remove obstacles |
 | `MapScrolling`, `CameraController` | Endless road, camera size fitted to the road width, vertical shake |
 | `UIController`, `ScoreUIController` | Cluster: health bar (speed bar in Vollgas), fuel bar, score digits |
@@ -45,7 +45,7 @@ Obstacle prefabs: `obstacle 1` is the pothole (Tier 1, most damage), `obstacle 2
 - The clip `Sign Flip` changes the text of the mode sign with an animation event (`UpdateTexts`), so without the event the sign keeps the old name.
 - `GetBackgroundMusic()` is null when `GameScene` is started directly.
 - Everything that lies on the road moves with `GetRoadSpeed()` of `GlobalSettings`, also `SkidMarks`. It is not 0 yet right after a crash, although `IsRunning()` is already false.
-- The picture of the car is `Body`, a child of `Main Car` with its own Animator (`Car Body.controller`). Steering turns `Main Car` with the collider, the hits only animate `Body`, so they never move the collider. The triggers have the names that `PlayerController` gives the obstacles. `CarSoundController` and `SkidMarks` treat every state except `Idle` as a loss of grip, so a longer clip also makes the engine sound and the skid marks longer.
+- The picture of the car is `Body`, a child of `Main Car` with its own Animator (`Car Body.controller`). Steering turns `Main Car` with the collider, the hits only animate `Body`, so they never move the collider. The triggers have the names that `PlayerController` gives the obstacles. `CarSoundController` and `SkidMarks` treat every state except `Idle` as a loss of grip, so a longer clip also makes the engine sound and the skid marks longer. The flames after refueling are in a second layer (`Exhaust`), so they do not count as one.
 - The skid marks are a mesh with one row per pixel of the road. The 2D shader for meshes ignores vertex colors, so the four strengths are columns in `Skid Mark.png`. Its sizes are also in `SkidMarks.cs` and `skid_mark.py`.
 - The inactive `Score` text in the canvas is not leftover: `UIController` stores the score in it.
 - The Animator writes its values every frame. Code that changes an animated property has to do it in `LateUpdate` (see `ButtonController`) or change a parent (`Logo Area` shrinks the logo on short screens).
@@ -79,7 +79,7 @@ Say what was not tested. Sound quality, a real phone and the web build cannot be
 
 Pixel art is drawn on a coarse grid and scaled up without smoothing. Draw on the grid, never on single pixels of the large file.
 
-The scripts in `Tools/textures` draw all textures except `numbers`, plus the crash sound, the hit sounds, the engine loop of the two fast modes and the font. They need Python 3 with Pillow and write into a folder of your choice, never into the project:
+The scripts in `Tools/textures` draw all textures except `numbers`, plus the crash sound, the hit sounds, the refueling sound (in `hits.py`), the engine loop of the two fast modes and the font. They need Python 3 with Pillow and write into a folder of your choice, never into the project:
 
 ```bash
 python3 Tools/textures/road.py /tmp/textures
@@ -91,6 +91,7 @@ They report whether the result is the same as the file in the project. Right now
 |---|---|---|
 | `Main Car` | 64 x 128 | 4 |
 | `fuel can`, `obstacle 1` to `3` | 64 x 64 | 4 |
+| `Exhaust Flame` (8 frames) | 128 x 32 | 4 |
 | `map` | 425 x 800 | 4 |
 | `Cluster`, `Cluster Speed` | 200 x 100 | 5.4 |
 | `Pedals` | 200 x 200 | 5.4 |
