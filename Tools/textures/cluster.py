@@ -1,7 +1,8 @@
 """Draws "Cluster" in the style of the BMW ID8 display (200 x 100 cells, 5.4 pixels per cell).
 
 "Cluster Speed" is the same with a speed scale instead of the health scale, for the mode Vollgas. Its
-numbers belong to the range of the speed bar in UIController.
+numbers belong to the range of the speed bar in UIController. "Best Mark" is the mark of the best speed on it, in
+the three M colors (26 x 3 cells, 1 pixel per cell, the game stretches it to the 5.4 pixels of the cluster).
 
 The windows for the two bars stay transparent, the game moves the bars behind them. The script also
 writes "Cluster preview" with the bars at different levels.
@@ -149,6 +150,16 @@ def draw(fine=True,speed=False):
     return im
 
 
+# The window of the bar is 18 cells wide, so it shows six cells of every color. The rest lies behind the frame.
+def best_mark():
+    im=Image.new('RGB',(26,3))
+    for j in range(3):
+        for i in range(26):
+            k=(i-4+j-1)//6  # one cell further to the left in every row, slanted like the stripes of the M logo
+            im.putpixel((i,j),(LB,DB,RD)[min(2,max(0,k))])
+    return im
+
+
 # cluster with its bars, as the game shows it at the given health and fuel (0 to 1)
 # best: where the mark of the best speed sits (0 to 1)
 # the colors and the needle height repeat the values of the bars in GameScene
@@ -162,7 +173,8 @@ def preview(f,hv,fv,score='47',icons=0,best=None,FB=(16,100,212),FR=(208,16,42),
             im.paste(WH,(cx-125,y,cx+125,min(540,y+needle)))
         if best is not None and cx<540:
             y=42+round((1-best)*455)
-            im.paste(RED,(cx-125,y,cx+125,y+needle))
+            x=540+round(-249-145*best/.69 if best<.69 else -394+124*(best-.69)/.31)  # like GetWindowX in UIController
+            im.paste(best_mark().resize((140,16),0),(x-70,y))
     im.paste(f,(0,0),f)
     n=Image.open(SPRITES/'numbers.png').convert('RGBA')
     tot=len(score)*60+(len(score)-1)*20
@@ -184,6 +196,7 @@ if __name__=='__main__':
     save(b,'Cluster')
     v=draw(speed=True)
     save(v,'Cluster Speed')
+    save(best_mark(),'Best Mark')
     o=Image.new('RGB',(2170,1640),(255,0,255))
     o.paste(preview(b,1,1,'0'),(0,0))
     o.paste(preview(b,.62,.38),(1090,0))

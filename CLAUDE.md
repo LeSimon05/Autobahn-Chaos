@@ -51,7 +51,7 @@ Obstacle prefabs: `obstacle 1` is the pothole (Tier 1, most damage), `obstacle 2
 - The Animator writes its values every frame. Code that changes an animated property has to do it in `LateUpdate` (see `ButtonController`) or change a parent (`Logo Area` shrinks the logo on short screens).
 - The health and fuel bars are plain colored images that slide down behind `Foreground` (`Cluster.png`). The transparent windows in that texture mask them, so the texture and the bar positions belong together.
 - `Fuel Bar.controller` animates the color of the fuel bar, its white line and the flames on it. The normal colors are in the clip `Fuel Idle`, not in the scene, because Unity only fades between two clips. The mask on `FuelBar Empty` cuts the flames off at the window, otherwise they stick out of the cluster when the tank is full.
-- In Vollgas `UIController` swaps that texture for `Cluster Speed.png`, and `healthBar` shows the speed. The numbers 150 to 330 (the end of the scale in a BMW M4 G82 LCI) are drawn into the texture, so they have to match `vollgasStartKmh` in `GlobalSettings` and `speedBarEnd` in `UIController`.
+- In Vollgas `UIController` swaps that texture for `Cluster Speed.png`, and `healthBar` shows the speed. The numbers 150 to 330 (the end of the scale in a BMW M4 G82 LCI) are drawn into the texture, so they have to match `vollgasStartKmh` in `GlobalSettings` and `speedBarEnd` in `UIController`. The mark of the best speed moves sideways along the bent window (`GetWindowX()` in `UIController`), otherwise the frame covers some of its three M colors.
 - The road is exactly as wide as the screen. Anything that moves the camera sideways shows its edge.
 - White overlays look brighter than their alpha suggests, because Unity blends in linear color space.
 - Unity stops all sounds when the audio device changes (headphones unplugged). Looping sounds have to restart themselves.
@@ -100,7 +100,7 @@ They report whether the result is the same as the file in the project. Right now
 | `Logo Background` | 200 x 150 | 5.4 |
 | `Logo Wheel` | 50 x 50 | 5.4 |
 | `Logo` | 200 x 200 | 5 |
-| `Cluster Icons`, `numbers`, `Sign`, `Sign Button`, `Skid Mark`, `UI Frame` | file size | 1 |
+| `Best Mark`, `Cluster Icons`, `numbers`, `Sign`, `Sign Button`, `Skid Mark`, `UI Frame` | file size | 1 |
 
 - Light comes from the top left: lit upper and left edges, dark lower and right edges, three to five tones per material.
 - When redrawing, keep file size, outline and the `.meta` file (slicing, pivot, GUID). The colliders in the prefabs follow the outline.

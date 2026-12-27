@@ -180,7 +180,7 @@ public class ClusterProbe : Probe
         // --- speed bar in Vollgas
         var g = F<GlobalSettings>(pc, "global");
         S(g, "mode", GameMode.Vollgas);
-        foreach (var (best, speeds) in new[] { (222, new[] { 150, 175, 210, 222, 231, 270, 330, 340 }), (150, new[] { 190 }), (400, new[] { 250 }) })
+        foreach (var (best, speeds) in new[] { (222, new[] { 150, 175, 210, 222, 231, 270, 330, 340 }), (150, new[] { 190 }), (400, new[] { 250 }), (160, new[] { 200 }), (190, new[] { 150 }), (255, new[] { 150 }), (274, new[] { 150 }), (295, new[] { 310 }), (330, new[] { 150 }) })
         {
             S(g, "bestScores", new[] { 0, 130, best });
             g.StartGame();
@@ -204,13 +204,20 @@ public class ClusterProbe : Probe
                 yield return Shot(id);
                 float Row(int value) => 42.5f + (1 - Mathf.Clamp01((value - 150) / 180f)) * 455;
                 float want = Row(kmh), mark = Row(best);
-                // the red mark covers the white line when both are at the same speed
-                var line = kmh == best ? Rows(0, 255, 44, 62) : Rows(0, 255, 255, 255);
-                Check($"{id}: white line drawn at the speed", kmh == 150 ? line.top < 0 : Mathf.Abs(line.top - Mathf.Max(want, 44)) <= 2 && Mathf.Abs(line.bot - (want + 10)) <= 2, $"rows {line.top}-{line.bot} want {want:0}");
-                var red = Rows(0, 255, 44, 62);
-                Check($"{id}: red mark drawn at the best speed", best == 150 ? red.top < 0 : Mathf.Abs(red.top - Mathf.Max(mark, 44)) <= 2 && Mathf.Abs(red.bot - (mark + 10)) <= 2, $"rows {red.top}-{red.bot} want {mark:0}");
+                // the mark covers the white line when both are at the same speed, its middle is dark blue
+                var line = kmh == best ? Rows(0, 22, 88, 142) : Rows(0, 255, 255, 255);
+                Check($"{id}: white line drawn at the speed", kmh == 150 ? line.top < 0 : Mathf.Abs(line.top - Mathf.Max(want, 44)) <= 2 && Mathf.Abs(line.bot - (want + (kmh == best ? 16 : 10))) <= 2, $"rows {line.top}-{line.bot} want {want:0}");
+                var middle = Rows(0, 22, 88, 142);
+                Check($"{id}: mark drawn at the best speed", best == 150 ? middle.top < 0 : Mathf.Abs(middle.top - Mathf.Max(mark, 44)) <= 2 && Mathf.Abs(middle.bot - (mark + 16)) <= 2, $"rows {middle.top}-{middle.bot} want {mark:0}");
+                if (best != 150)
+                {
+                    // the window is bent, but each of the three colors shows about a third of its width (97 pixels)
+                    int Width(int r, int g, int b) => Enumerable.Range(80, 270).Count(x => Near(At(x, mark + 8), r, g, b, 6));
+                    int light = Width(129, 196, 255), dark = Width(22, 88, 142), red = Width(231, 34, 46);
+                    Check($"{id}: all M colors of the mark visible", new[] { light, dark, red }.All(w => w > 24 && w < 41), $"{light} {dark} {red}");
+                }
                 if (want + 25 < 495)
-                    Check($"{id}: fill colour", Near(At(X(0, want + 25), want + 25), 16, 100, 212) || Mathf.Abs(want + 25 - mark - 5) < 8, Hex(At(X(0, want + 25), want + 25)));
+                    Check($"{id}: fill colour", Near(At(X(0, want + 25), want + 25), 16, 100, 212) || Mathf.Abs(want + 25 - mark - 8) < 11, Hex(At(X(0, want + 25), want + 25)));
                 Check($"{id}: fuel bar as usual", Mathf.Abs(Rows(1, 255, 255, 255).top - 224) <= 2, Rows(1, 255, 255, 255).top);
             }
         }

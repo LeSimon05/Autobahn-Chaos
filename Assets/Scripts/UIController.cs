@@ -58,17 +58,26 @@ public class UIController : MonoBehaviour
         foreground.sprite = speedForeground;
 
         // set at once, otherwise the full bar of the scene would drop at the start
-        targetHealthY = GetSpeedY(global.GetStartScore());
+        targetHealthY = GetBarY(GetSpeedLevel(global.GetStartScore()));
         SetY(healthBar.rectTransform, targetHealthY);
 
         // the best speed before this run, so a new best visibly passes the mark
         bestMark.gameObject.SetActive(global.GetBestScore() > global.GetStartScore());
-        SetY(bestMark, GetSpeedY(global.GetBestScore()));
+        float level = GetSpeedLevel(global.GetBestScore());
+        bestMark.anchoredPosition = new Vector2(GetWindowX(level), GetBarY(level));
     }
 
-    private float GetSpeedY(int kmh)
+    private float GetSpeedLevel(int kmh)
     {
-        return GetBarY(Mathf.InverseLerp(global.GetStartScore(), speedBarEnd, kmh));
+        return Mathf.InverseLerp(global.GetStartScore(), speedBarEnd, kmh);
+    }
+
+    // The window of the bar in speedForeground is bent. The mark follows its middle, otherwise the frame would
+    // cover some of the three colors.
+    private static float GetWindowX(float level)
+    {
+        const float bend = 0.69f;
+        return level < bend ? Mathf.Lerp(-249, -394, level / bend) : Mathf.Lerp(-394, -270, (level - bend) / (1 - bend));
     }
 
     // called by Unity when the canvas changes its size
@@ -154,6 +163,6 @@ public class UIController : MonoBehaviour
         scoreText.text = score.ToString();
         scoreUIController.UpdateScore(score);
         if (global.EndsWithFirstHit())
-            targetHealthY = GetSpeedY(score); // stays where it is after the crash, because no more waves count
+            targetHealthY = GetBarY(GetSpeedLevel(score)); // stays where it is after the crash, because no more waves count
     }
 }
