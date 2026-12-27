@@ -72,12 +72,13 @@ public class UIController : MonoBehaviour
         return Mathf.InverseLerp(global.GetStartScore(), speedBarEnd, kmh);
     }
 
-    // The window of the bar in speedForeground is bent. The mark follows its middle, otherwise the frame would
-    // cover some of the three colors.
+    // The window of the bar in speedForeground is bent. The mark follows its middle, so that the frame leaves
+    // about the same width of all three colors.
     private static float GetWindowX(float level)
     {
         const float bend = 0.69f;
-        return level < bend ? Mathf.Lerp(-249, -394, level / bend) : Mathf.Lerp(-394, -270, (level - bend) / (1 - bend));
+        float x = level < bend ? Mathf.Lerp(-248, -397, level / bend) : Mathf.Lerp(-397, -269, (level - bend) / (1 - bend));
+        return Mathf.Max(x, -392); // the bend has no sharp corner
     }
 
     // called by Unity when the canvas changes its size

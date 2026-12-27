@@ -66,12 +66,13 @@ public class ClusterProbe : Probe
     }
 
     // first and last row of a line across the band, -1 without a line
-    (int top, int bot) Rows(int k, int r, int g, int b)
+    // x: where to look, otherwise near the middle of the band
+    (int top, int bot) Rows(int k, int r, int g, int b, float x = -1)
     {
         int top = -1, bot = -1;
         for (int y = 44; y < 497; y++)
         {
-            if (Near(At(X(k, y), y), r, g, b, 30))
+            if (Near(At(x < 0 ? X(k, y) : x, y), r, g, b, 30))
             {
                 if (top < 0)
                     top = y;
@@ -205,9 +206,10 @@ public class ClusterProbe : Probe
                 float Row(int value) => 42.5f + (1 - Mathf.Clamp01((value - 150) / 180f)) * 455;
                 float want = Row(kmh), mark = Row(best);
                 // the mark covers the white line when both are at the same speed, its middle is dark blue
-                var line = kmh == best ? Rows(0, 22, 88, 142) : Rows(0, 255, 255, 255);
+                float markX = 540 + F<RectTransform>(ui, "bestMark").anchoredPosition.x;
+                var middle = Rows(0, 22, 88, 142, markX);
+                var line = kmh == best ? middle : Rows(0, 255, 255, 255);
                 Check($"{id}: white line drawn at the speed", kmh == 150 ? line.top < 0 : Mathf.Abs(line.top - Mathf.Max(want, 44)) <= 2 && Mathf.Abs(line.bot - (want + (kmh == best ? 16 : 10))) <= 2, $"rows {line.top}-{line.bot} want {want:0}");
-                var middle = Rows(0, 22, 88, 142);
                 Check($"{id}: mark drawn at the best speed", best == 150 ? middle.top < 0 : Mathf.Abs(middle.top - Mathf.Max(mark, 44)) <= 2 && Mathf.Abs(middle.bot - (mark + 16)) <= 2, $"rows {middle.top}-{middle.bot} want {mark:0}");
                 if (best != 150)
                 {

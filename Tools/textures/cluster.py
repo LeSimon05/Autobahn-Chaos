@@ -173,7 +173,7 @@ def preview(f,hv,fv,score='47',icons=0,best=None,FB=(16,100,212),FR=(208,16,42),
             im.paste(WH,(cx-125,y,cx+125,min(540,y+needle)))
         if best is not None and cx<540:
             y=42+round((1-best)*455)
-            x=540+round(-249-145*best/.69 if best<.69 else -394+124*(best-.69)/.31)  # like GetWindowX in UIController
+            x=540+round(max(-392,-248-149*best/.69 if best<.69 else -397+128*(best-.69)/.31))  # like GetWindowX in UIController
             im.paste(best_mark().resize((140,16),0),(x-70,y))
     im.paste(f,(0,0),f)
     n=Image.open(SPRITES/'numbers.png').convert('RGBA')
